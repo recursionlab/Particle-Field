@@ -1,0 +1,162 @@
+name: QRFT Knowledge Graph
+description: Basic schema for QRFT/MRCOS tagged ontology graph
+version: 0.1.0
+
+graph:
+  name: QRFT Knowledge-Type Ontology
+  created: 2026-06-11
+
+nodes:
+  - id: QRFT-AXIOM-001
+    label: Axiom of Recursive Difference
+    type: [AXIOM, DEFINITION]
+    domain: [ALGEBRA, METAPHYSICS]
+    symbol: "M0 -> D"
+    confidence: high
+
+  - id: QRFT-DEF-001
+    label: Mnēmaic Site
+    type: [DEFINITION, TOPOLOGY]
+    domain: [TOPOLOGY, METAPHYSICS]
+    symbol: "H^1 = 0"
+    confidence: high
+
+  - id: QRFT-INV-001
+    label: Spectral Dimension
+    type: [INVARIANT, DEFINITION]
+    domain: [ANALYSIS, GEOMETRY]
+    symbol: "ds = 1/2"
+    confidence: medium
+
+  - id: QRFT-INV-002
+    label: Lacunon Density
+    type: [INVARIANT, DEFINITION]
+    domain: [TOPOLOGY, METAPHYSICS]
+    symbol: "nu = 1/43"
+    confidence: medium
+
+  - id: OFTM-DEF-001
+    label: Delta Distinction
+    type: [DEFINITION, ALGORITHM]
+    domain: [ALGEBRA, COGNITION]
+    symbol: "Δ"
+    confidence: high
+
+  - id: OFTM-DEF-002
+    label: Xi Recursion
+    type: [DEFINITION, ALGORITHM]
+    domain: [ALGEBRA, COMPUTATION]
+    symbol: "Ξ"
+    confidence: high
+
+  - id: OFTM-DEF-003
+    label: Semantic Negation
+    type: [DEFINITION, LOGIC]
+    domain: [LOGIC, COGNITION]
+    symbol: "¬"
+    confidence: high
+
+  - id: OFTM-DEF-004
+    label: Contradiction
+    type: [DEFINITION, METRIC]
+    domain: [PARADOX, LOGIC]
+    symbol: "Φ"
+    confidence: high
+
+  - id: OFTM-DEF-005
+    label: Composition
+    type: [DEFINITION, ALGORITHM]
+    domain: [ALGEBRA, COMPUTATION]
+    symbol: "⊙"
+    confidence: high
+
+  - id: OFTM-DEF-006
+    label: Representation
+    type: [DEFINITION, ALGORITHM]
+    domain: [TOPOLOGY, COMPUTATION]
+    symbol: "Ψ"
+    confidence: high
+
+  - id: OFTM-DEF-007
+    label: Normalization
+    type: [DEFINITION, ALGORITHM]
+    domain: [ALGEBRA, COMPUTATION]
+    symbol: "Λ"
+    confidence: high
+
+  - id: OFTM-DEF-008
+    label: Stabilization
+    type: [DEFINITION, ALGORITHM]
+    domain: [LOGIC, COMPUTATION]
+    symbol: "Ω"
+    confidence: high
+
+  - id: PHASE-DEF-001
+    label: Phase
+    type: [DEFINITION, METRIC]
+    domain: [ANALYSIS, COGNITION]
+    symbol: "φ"
+    confidence: high
+
+  - id: PHASE-DEF-002
+    label: Tension
+    type: [DEFINITION, METRIC]
+    domain: [PARADOX, METRIC]
+    symbol: "τ"
+    confidence: high
+
+  - id: PHASE-DEF-003
+    label: Coherence
+    type: [DEFINITION, METRIC]
+    domain: [EPISTEMOLOGY, METRIC]
+    symbol: "C"
+    confidence: high
+
+edges:
+  - source: QRFT-AXIOM-001
+    target: QRFT-DEF-001
+    relation: defines
+
+  - source: QRFT-DEF-001
+    target: QRFT-INV-001
+    relation: depends_on
+
+  - source: QRFT-DEF-001
+    target: QRFT-INV-002
+    relation: depends_on
+
+  - source: OFTM-DEF-001
+    target: OFTM-DEF-002
+    relation: implements
+
+  - source: OFTM-DEF-002
+    target: OFTM-DEF-003
+    relation: implements
+
+  - source: OFTM-DEF-003
+    target: OFTM-DEF-004
+    relation: implements
+
+  - source: OFTM-DEF-004
+    target: OFTM-DEF-005
+    relation: implements
+
+  - source: OFTM-DEF-005
+    target: OFTM-DEF-006
+    relation: implements
+
+  - source: OFTM-DEF-006
+    target: OFTM-DEF-007
+    relation: implements
+
+  - source: OFTM-DEF-007
+    target: OFTM-DEF-008
+    relation: implements
+
+  - source: PHASE-DEF-001
+    target: PHASE-DEF-002
+    relation: measures
+
+  - source: PHASE-DEF-002
+    target: PHASE-DEF-003
+    relation: measures

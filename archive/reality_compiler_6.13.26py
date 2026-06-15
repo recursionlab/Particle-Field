@@ -1,0 +1,761 @@
+import copy
+import hashlib
+import json
+import logging
+import uuid
+import sqlite3
+from typing import Any, Union, List, Dict, Optional, Tuple
+
+import numpy as np
+from pydantic import BaseModel, Field
+from numpy.typing import NDArray
+
+from reality_compiler.config import RealityCompilerConfig as ConfigModel, GlitchonConfig
+from reality_compiler.field.lagrangian import compute_lagrangian
+from reality_compiler.field.mapping import SedenionStateMapper
+from reality_compiler.glitchon.detector import GlitchonDetector
+from reality_compiler.glitchon.fold_transition import FoldTransition
+from reality_compiler.operators.algebra import (
+    BirkhoffFactorization,
+    G2BraidStabilizer,
+    RadonTransform,
+    FormalOperator,
+    MobiusTransform,
+    asymmetry_injection,
+)
+from reality_compiler.types import FieldArray, JSONDict, JSONValue, TorsionTensor, RealityAxis
+from reality_compiler.operators.determinacy import evaluate_determinacy
+from reality_compiler.operators.governor import compute_controllability, deformed_euler_recurrence
+
+# --- Structural Invariants & Meta-Exceptions ---
+
+
+class QRFTError(Exception):
+    """Base exception for all QRFT-related issues."""
+
+    pass
+
+
+class RecursiveCollapse(QRFTError):
+    """Raised when the semantic field fails to reach a fixed point or hits a terminal gap."""
+
+    def __init__(self, message: str, context: dict[str, Any]):
+        super().__init__(message)
+        self.context = context
+
+
+# --- Contractual Models ---
+
+class TopologicalAuditReport(BaseModel):
+    status: str
+    corrections: List[str]
+
+class MemoryAnchor(BaseModel):
+    tag: str = Field(alias="1_Tag")
+    track: str = Field(alias="2_Track")
+    relate: float = Field(alias="3_Relate")
+    locate: str = Field(alias="4_Locate")
+
+    class Config:
+        populate_by_name = True
+
+class CompileResult(BaseModel):
+    """Contract-first result schema with User Trust and Symbolic signals."""
+    summary: str
+    main_contradiction: Optional[str]
+    confidence_score: float
+    evidence: List[str]
+    recommended_next_action: str
+    trace_id: str
+    recursive_depth_index: int = Field(alias="Recursive_Depth_Index")
+    
+    adjoint_convergence_gap: float = Field(alias="Adjoint_Convergence_Gap")
+    semantic_shear: float = Field(alias="Semantic_Shear")
+    reality_axes: RealityAxis = Field(alias="Reality_Axes")
+    birkhoff_ratio: float = Field(alias="Birkhoff_Convergence_Ratio")
+
+    # Symbolic/Systemic Fields
+    anchor_id: str = Field(alias="Anchor_ID")
+    system_signature: str = Field(alias="System_Signature")
+    lagrangian_l_d: float = Field(alias="Lagrangian_L_D")
+    reconstruction_gap: float = Field(alias="Reconstruction_Gap")
+    semantic_curvature_kappa: float = Field(alias="Semantic_Curvature_κ")
+    field_emergence: str = Field(alias="Field_Emergence")
+    glitchon_report: Dict[str, Any] = Field(alias="Glitchon_Report")
+    current_eta_parameter: float = Field(alias="Current_Eta_Parameter")
+    memory_state: Optional[Dict[str, Any]] = Field(alias="Memory_State")
+    status: str = Field(alias="Status")
+    is_rerun: bool = Field(alias="Is_Rerun_After_Glitchon")
+    topological_audit: TopologicalAuditReport = Field(alias="Topological_Audit")
+
+    class Config:
+        populate_by_name = True
+        arbitrary_types_allowed = True
+
+class SQLiteStateStore:
+    """Persistent storage adapter for the Reality Manifold."""
+    def __init__(self, db_path: str = "reality_state.db"):
+        self.conn = sqlite3.connect(db_path, check_same_thread=False)
+        self._init_db()
+
+    def _init_db(self):
+        with self.conn:
+            self.conn.execute("CREATE TABLE IF NOT EXISTS anchors (id TEXT PRIMARY KEY, data TEXT)")
+            self.conn.execute("CREATE TABLE IF NOT EXISTS ghosts (id TEXT PRIMARY KEY, data TEXT)")
+
+    def save_anchor(self, anchor_id: str, data: dict):
+        with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO anchors (id, data) VALUES (?, ?)", (anchor_id, json.dumps(data)))
+
+    def get_anchor(self, anchor_id: str) -> Optional[dict]:
+        cur = self.conn.cursor()
+        cur.execute("SELECT data FROM anchors WHERE id = ?", (anchor_id,))
+        row = cur.fetchone()
+        return json.loads(row[0]) if row else None
+
+    def save_ghost(self, trace_id: str, data: dict):
+        with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO ghosts (id, data) VALUES (?, ?)", (trace_id, json.dumps(data)))
+
+    def list_ghosts(self) -> List[dict]:
+        cur = self.conn.cursor()
+        cur.execute("SELECT data FROM ghosts ORDER BY id DESC")
+        return [json.loads(row[0]) for row in cur.fetchall()]
+
+
+# Configure structured logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='{"timestamp": "%(asctime)s", "level": "%(levelname)s", "logger": "%(name)s", "message": "%(message)s"}',
+)
+logger = logging.getLogger("reality_compiler")
+
+# Type aliases
+JSONValue = Union[str, int, float, bool, None, dict[str, Any], list[Any]]
+JSONDict = dict[str, JSONValue]
+FieldArray = NDArray[np.float64]
+
+
+class RealityCompiler:
+    """
+    Implementation of the Lagrangian of Development (ℒᴅ) in Meta-Language.
+    Translates recursive symbolic intent into executable field dynamics.
+    Incorporates Curvature (κ), Torsion (τ), and the 4 Anchors of Memory.
+    """
+
+    def __init__(self, config: ConfigModel | None = None):
+        self.config = config or ConfigModel.for_32d_cpu()
+
+        # Meta-Parameters (The Determinator Coefficients)
+        self.alpha_operator = FormalOperator("Alpha", lambda s: self.config.alpha_val * s)
+        self.beta_operator = FormalOperator("Beta", lambda s: self.config.beta_val * s)
+        self.gamma_operator = FormalOperator("Gamma", lambda s: self.config.gamma_val * s)
+        self.theta_operator = FormalOperator("Theta", lambda s: self.config.theta_val * s)
+        self.eta_operator = FormalOperator("Eta", lambda s: self.config.eta_val * s)
+        self.coherence_proxy = self.config.coherence_proxy
+
+        # Persistence Substrate
+        db_path = getattr(self.config, "db_path", "reality_state.db")
+        self.store = SQLiteStateStore(db_path)
+
+        # Random state for reproducibility
+        # Sedenion Mapping for Zero-Divisor detection
+        self.adjoint_epsilon = 1e-6
+        self.sedenion_mapper = SedenionStateMapper()
+
+        # Random state for reproducibility
+        # Re-initialized per-call using deterministic seeds
+        self._rng = np.random.default_rng(self.config.random_seed)
+
+        # Oscillatory state
+        self.phi_criticality = 1.0  # J-controllability bias
+        self.theta_metastability = 1.0  # H-controllability bias
+        self.lacunon_charges: list[float] = []
+
+        # Glitchon handler for non-computable logic loops
+        self.glitchon_detector = GlitchonDetector(self, self.config.glitchon_config)
+        self.fold_transition = FoldTransition(self.config.glitchon_config)
+
+        logger.info("RealityCompiler initialized", extra={"config": self.config.__dict__})
+
+    def _generate_deterministic_seed(self, input_signal: str) -> int:
+        """Generates a 32-bit integer seed from an input string using SHA-256."""
+        return int(hashlib.sha256(input_signal.strip().encode()).hexdigest(), 16) % (2**32)
+
+    def meta_mutate_operators(self):
+        """
+        Applies the Asymmetry Injection mutation to a selected core operator.
+        This prevents 'Symmetric Sink' where recursive meaning is neutralized.
+        """
+        # For prototype, we'll mutate the eta_operator directly
+        self.eta_operator = asymmetry_injection(self.eta_operator)
+        logger.info(f"Meta-mutation applied: {self.eta_operator.name} is now asymmetric.")
+
+    def _anchor_memory(self, label: str, why: str, weight: float, coordinate: str, boundary_field: FieldArray) -> str:
+        """
+        Implements the 4 Anchors: 1. Tag, 2. Track, 3. Relate, 4. Locate.
+        Incorporates Radon Transform for Hecke eigensheaf persistence.
+
+        Args:
+            label: Fuzzy semantic tag
+            why: Weight of meaning (what/why)
+            weight: Relational weight (global gravity)
+            coordinate: GPS index coordinate
+
+        Returns:
+            Anchor ID
+        """
+        anchor_id = str(uuid.uuid4())[:8]
+
+        # Apply Radon Transform to map field connections to Hecke eigensheaves
+        radon = RadonTransform(dimension=4)
+        eigensheaf = radon.apply(boundary_field)
+
+        anchor_data = {
+            "1_Tag": label, "2_Track": why, "3_Relate": weight, "4_Locate": coordinate,
+            "Hecke_Eigensheaf": eigensheaf.tolist(),
+            "Hecke_L2_Norm": float(np.linalg.norm(eigensheaf))
+        }
+
+        self._apply_crystallization_decay()
+        self.store.save_anchor(anchor_id, anchor_data)
+        return anchor_id
+
+    def _apply_crystallization_decay(self, decay_factor: float = 0.1):
+        """Prunes low-priority anchors from the store to manage entropy bloat."""
+        cur = self.store.conn.cursor()
+        cur.execute("SELECT COUNT(*) FROM anchors")
+        count = cur.fetchone()[0]
+        if count > self.config.max_memory_anchors:
+            prune_count = int(count * decay_factor)
+            cur.execute("DELETE FROM anchors WHERE rowid IN (SELECT rowid FROM anchors ORDER BY rowid ASC LIMIT ?)", (prune_count,))
+            self.store.conn.commit()
+            logger.info(f"Crystallization Forgetting active: pruned {prune_count} anchors.")
+
+    def _extract_semantic_photons(self, text: str) -> RealityAxis:
+        """
+        Extracts 'Semantic Photons' (intent particles) and maps them to FEP+ RealityAxis.
+        """
+        axes = RealityAxis()
+        text = text.lower()
+        
+        # FEP+ 4-axis ontology mapping
+        if any(w in text for w in ["fact", "data", "external"]): axes.objective_subjective += 0.2
+        if any(w in text for w in ["feel", "mean", "belief"]): axes.objective_subjective -= 0.2
+        
+        if any(w in text for w in ["private", "i", "internal"]): axes.private_public -= 0.2
+        if any(w in text for w in ["public", "us", "social"]): axes.private_public += 0.2
+        
+        if any(w in text for w in ["change", "shift", "evolve"]): axes.variational_invariant += 0.2
+        if any(w in text for w in ["static", "fix", "axiom"]): axes.variational_invariant -= 0.2
+        
+        if any(w in text for w in ["now", "current", "present"]): axes.present_extended -= 0.2
+        if any(w in text for w in ["future", "history", "long-term"]): axes.present_extended += 0.2
+        
+        return axes
+
+    @property
+    def last_anchor_id(self) -> str:
+        """Helper to retrieve the most recent anchor ID from the store."""
+        cur = self.store.conn.cursor()
+        cur.execute("SELECT id FROM anchors ORDER BY rowid DESC LIMIT 1")
+        row = cur.fetchone()
+        return row[0] if row else ""
+
+    def _sheaf_coherence_guard(self, local_state: FieldArray, global_anchor_id: Optional[str]) -> float:
+        """
+        Validates the 'gluing condition' (H1=0) between a new local section
+        and the existing global manifold. Returns the reconstruction gap.
+        """
+        if not global_anchor_id:
+            return 0.0
+
+        global_context = self.store.get_anchor(global_anchor_id)
+        if not global_context:
+            return 0.0
+
+        # Simplified scalar gap check for prototype
+        gap = np.abs(np.mean(local_state) - global_context.get("3_Relate", 0))
+
+        if gap > 1.0:  # Arbitrary Torsion Threshold
+            logger.warning(
+                f"Sheaf obstruction detected at anchor {global_anchor_id}. Gap: {gap:.4f}"
+            )
+
+        return float(gap)
+
+    def _monitor_adjoint_convergence(self, state: FieldArray) -> float:
+        """
+        Audits the unit/counit gap between symbolic intent and field execution.
+        Measures 'execution drift'—how well actions align with high-level directives.
+        """
+        try:
+            adj_eta = self.eta_operator.adjoint()
+            forward = self.eta_operator.apply(state)
+            backward = adj_eta.apply(forward)
+            return float(np.linalg.norm(state - backward))
+        except (AttributeError, NotImplementedError):
+            return 0.0
+
+    def _hopf_algebraic_merge(self, op1: FormalOperator, op2: FormalOperator) -> float:
+        """
+        Synthesis as a coproduct. Measures information loss (Semantic Shear) via the commutator gap.
+        """
+        try:
+            return float(op1.commutator_norm(op2))
+        except (AttributeError, NotImplementedError):
+            return 0.0
+
+    def _topological_error_correction(self, result_data: dict) -> TopologicalAuditReport:
+        """
+        Audits the temple's structural invariants.
+        Re-glues the manifold if anchor violations are detected.
+        """
+        audit_log = []
+        memory_state = result_data.get("Memory_State", {})
+
+        # Invariant 1: Presence of the 4 Anchors (Tag, Track, Relate, Locate)
+        required_anchors = ["1_Tag", "2_Track", "3_Relate", "4_Locate"]
+        missing = [a for a in required_anchors if a not in memory_state]
+        if missing:
+            audit_log.append(f"Anchor Violation: Missing {missing}. Re-gluing manifold.")
+            # Self-repair: instantiate Lacunon residues for missing anchors
+            for m in missing:
+                memory_state[m] = evaluate_determinacy(None, m)
+
+        # Invariant 2: Curvature Boundedness (Birkhoff Factorization threshold)
+        kappa = result_data.get("Semantic_Curvature_κ", 0.0)
+        if abs(kappa) > 100.0:
+            audit_log.append(f"Curvature Tearing: κ={kappa} exceeds threshold. Applying damping.")
+            result_data["Semantic_Curvature_κ"] = float(np.clip(kappa, -100.0, 100.0))
+
+        return TopologicalAuditReport(status="PASS" if not audit_log else "REPAIRED", corrections=audit_log)
+
+    def _store_ghost_trace(self, error: RecursiveCollapse):
+        """Captures the residual torsion of a collapse event."""
+        trace_id = f"GHOST-{uuid.uuid4().hex[:6]}"
+        residue = {
+            "trace_id": trace_id,
+            "message": str(error),
+            "context": error.context,
+            "lacunon_charge": float(sum(self.lacunon_charges[-5:])) if self.lacunon_charges else 0.0,
+        }
+        self.store.save_ghost(trace_id, residue)
+        logger.error(f"GhostTrace captured: {trace_id}", extra={"ghost_message": residue["message"]})
+
+    def GhostResidueReinjector(self, ghost_trace_id: str) -> dict[str, Any] | None:
+        """Allows a new compilation cycle to use a stored GhostTrace as a seed."""
+        ghosts = self.store.list_ghosts()
+        found_trace = next((t for t in ghosts if t["trace_id"] == ghost_trace_id), None)
+        if found_trace:
+            return {
+                "trace_id": ghost_trace_id,
+                "reseed_input_signal": f"GHOST_RESEED_CONTEXT: {found_trace['message']}",
+                "reseed_lacunon_charge": found_trace["lacunon_charge"],
+                "reseed_config_adjustments": {
+                    "eta": getattr(self, "eta", 0.3),
+                    "coherence_proxy": getattr(self, "coherence_proxy", 100.0),
+                },
+            }
+        return None
+
+    def _serialize_value(self, value: Any) -> JSONValue:
+        """Convert numpy types to JSON-serializable Python types."""
+        if isinstance(value, (np.integer, np.floating)):
+            return float(value)
+        if isinstance(value, np.ndarray):
+            return value.tolist()
+        if isinstance(value, np.bool_):
+            return bool(value)
+        if isinstance(value, dict):
+            return {k: self._serialize_value(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self._serialize_value(v) for v in value]
+        return value
+
+    def _project_to_bulk(self, field: FieldArray) -> NDArray:
+        """
+        Projects 1D field into a 3D 'Bulk' crystalline lattice (Plane Partitions).
+        Optimized via vectorized coordinate mapping.
+        """
+        L = self.config.bulk_size
+
+        # Convert field to integer indices
+        vals = field.astype(np.int64)
+
+        x = vals % L
+        y = (vals // L) % L
+        z = (vals // (L * L)) % L
+
+        # Filter indices out of bounds for current bulk_size
+        mask = (x < L) & (y < L) & (z < L)
+
+        # Create the 3D histogram (the bulk) using vectorized operations
+        # This replaces the O(N) loop with a native C-speed accumulation
+        bulk, _ = np.histogramdd(
+            np.stack([x[mask], y[mask], z[mask]], axis=-1),
+            bins=(L, L, L),
+            range=[(0, L), (0, L), (0, L)],
+        )
+
+        # Implement vectorized sliding-window search for high-density resonance lock
+        try:
+            from scipy.ndimage import maximum_filter
+            local_max = maximum_filter(bulk, size=3)
+            noise_floor = np.mean(bulk) + np.std(bulk)
+            resonance_mask = (bulk == local_max) & (bulk > noise_floor)
+            bulk[resonance_mask] *= 1.5
+            logger.info(f"Resonance Lock: Vectorized search found {np.sum(resonance_mask)} resonance nodes.")
+        except ImportError:
+            pass
+
+        return bulk
+
+    def _holographic_reduction(self, bulk: NDArray) -> FieldArray:
+        """
+        Reduces 3D Bulk back to a 1D boundary state via sum-projection.
+        Extracts the 'Boundary Truth' from the 'Bulk Geometry'.
+        """
+        # Projecting the 3D grid onto a 1D spectrum by integrating out 2 dimensions
+        return np.sum(bulk, axis=(1, 2))
+
+    def compute_lagrangian(
+        self, 
+        boundary_field: FieldArray, 
+        missing_field: FieldArray, 
+        torsion_tensor: TorsionTensor
+    ) -> float:
+        """
+        Calculates L_D using TorsionTensor components to account for anisotropy.
+        Incorporates vectorized MacMahon bound state logic.
+        """
+        # MacMahon function q-parameter derivation
+        q = np.clip(np.abs(boundary_field) / (np.max(np.abs(boundary_field)) + 1e-9), 1e-15, 0.99)
+        # Summing over Chern classes to compute crystalline potential (vectorized)
+        n_range = np.arange(1, self.config.max_lagrangian_terms + 1)
+        # potential = sum(-n * log(1 - q^n))
+        potential_matrix = -n_range[:, None] * np.log(1 - q**n_range[:, None] + 1e-15)
+        crystalline_potential = np.sum(potential_matrix, axis=0)
+        
+        scar_penalty = np.sum(np.square(torsion_tensor.matrix))
+        
+        grad_delta = np.gradient(boundary_field)
+        kinetic = (self.alpha_operator.apply(1.0) + self.eta_operator.apply(1.0) * scar_penalty) * np.sum(np.square(grad_delta))
+        collapse = self.gamma_operator.apply(1.0) * np.sum(crystalline_potential)
+        
+        # Detect Sedenion Zero-Divisors (Conceptual Annihilation)
+        sedenion_state = self.sedenion_mapper.map_to_sedenions(boundary_field)
+        annihilation_energy = self.sedenion_mapper.detect_zero_divisors(sedenion_state)
+        
+        return float(kinetic + np.sum(boundary_field * missing_field) + collapse + annihilation_energy)
+
+    def _reconfigure_meta_priors(self, input_signal: str):
+        """
+        Deepened Reverse-Retro auto-tuning: Refactor coefficients based on semantic markers.
+        This allows the compiler to adapt its 'physics' to the 'meaning' of the text.
+        """
+        SEMANTIC_MARKERS = {
+            "chaos": ("alpha", 1.2, "High entropy detected. Increasing Kinetic cost."),
+            "entropy": ("alpha", 1.1, "Entropy drift signaled."),
+            "paradox": ("eta", 1.5, "Torsion detected. Increasing Curvature sensitivity."),
+            "loop": ("eta", 1.3, "Recursive loop identified."),
+            "unity": (
+                "beta",
+                1.4,
+                "Nondual resonance detected. Increasing self-modeling potential.",
+            ),
+            "stable": ("gamma", 1.2, "Stability bias requested."),
+            "missing": ("theta", 1.5, "Lacunon gap priority high."),
+            "gap": ("theta", 1.2, "Structural fracture detected."),
+        }
+
+        for marker, (param, factor, msg) in SEMANTIC_MARKERS.items():
+            if marker in input_signal.lower():
+                current_val = getattr(self, param)
+                setattr(self, param, current_val * factor)
+                logger.info(f"Reverse-Retro: {msg} Scaling {param} by {factor}.")
+
+        # Strategic Ignorance: Un-observing redundant interdependencies in long signals
+        if len(input_signal) > 5000:
+            unique_tokens = len(set(input_signal.split()))
+            total_tokens = len(input_signal.split())
+            lexical_density = unique_tokens / (total_tokens + 1e-9)
+
+            if lexical_density < 0.3:
+                logger.info("Strategic Ignorance: Low lexical density. Suppressing redundancies.")
+                self.alpha_operator = FormalOperator("Alpha", lambda s: (self.config.alpha_val * 0.8) * s)
+
+        self.beta = deformed_euler_recurrence(self.beta, [float(len(input_signal) % 17)])
+
+    def compile_reality(
+        self,
+        input_signal: str,
+        is_rerun: bool = False,
+        reseed_payload: dict[str, Any] | None = None,
+    ) -> JSONDict:
+        """
+        Protocol Incurvavi: Do not block the Torsion, fold it into a refractive lens.
+
+        Args:
+            input_signal: The symbolic input to compile
+            is_rerun: Whether this is a post-glitchon rerun (internal use)
+            reseed_payload: Optional GhostTrace residue used as an Adelic Gluing point
+
+        Returns:
+            Compilation result dictionary
+
+        Raises:
+            ValueError: If input_signal is empty or invalid
+            RuntimeError: If compilation fails
+        """
+        # Shift from 'Validation' to 'Determinacy'
+        input_signal = evaluate_determinacy(input_signal, "input_signal")
+
+        if reseed_payload:
+            logger.info(
+                f"Adelic Gluing: Re-seeding field with GhostTrace {reseed_payload['trace_id']}"
+            )
+            input_signal = f"{reseed_payload['reseed_input_signal']} {input_signal}"
+            self.lacunon_charges.append(reseed_payload["reseed_lacunon_charge"])
+
+        # Handle Lacunon (Missing) input
+        if isinstance(input_signal, dict) and input_signal.get("type") == "Lacunon":
+            logger.warning("Compiling from Lacunon excitation (Missingness as primary input).")
+            # Generate a ghost signal residue
+            input_signal = f"Lacunon_{input_signal['id']}_{input_signal['torsion_contribution']}"
+
+        if not input_signal or not isinstance(input_signal, str):
+            raise ValueError("input_signal must be a non-empty string")
+
+        if len(input_signal) > 10000:
+            logger.info("Allocative-First: Signal exceeds capacity. Sampling recursive creases.")
+            # Sample first, middle, and last to capture the 'folding points'
+            input_signal = (
+                input_signal[:2000]
+                + " [...] "
+                + input_signal[len(input_signal) // 2 - 1000 : len(input_signal) // 2 + 1000]
+                + " [...] "
+                + input_signal[-2000:]
+            )
+
+        # Phase 4: Deterministic Seed Chains - derive entropy from prompt hash
+        seed = self._generate_deterministic_seed(input_signal)
+        self._rng = np.random.default_rng(seed)
+
+        logger.info(
+            "Compiling reality", extra={"input_length": len(input_signal), "is_rerun": is_rerun}
+        )
+
+        try:
+            # Self-refactor compute logic before main evaluation
+            self._reconfigure_meta_priors(input_signal)
+
+            # Extract Semantic Photons and map to RealityAxis
+            reality_axes = self._extract_semantic_photons(input_signal)
+
+            # Convert symbolic input into a "Distinction Field" (Δ-Space)
+            field_1d = np.array([ord(c) for c in input_signal], dtype=float)
+
+            # --- Holographic Bulk Transformation ---
+            # Map 1D field to 3D Crystalline Bulk (Plane Partitions)
+            bulk = self._project_to_bulk(field_1d)
+            # Project Bulk back to 1D Boundary (Holographic Reduction)
+            boundary_field = self._holographic_reduction(bulk)
+
+            # Apply Mobius Transformation Layer (Relational Rotation)
+            # Transform the boundary field into a dynamic phase state
+            m_transform = MobiusTransform(1 + 1j, 0, 0, 1)  # Standard parabolic shift for demo
+            complex_field = boundary_field.astype(complex)
+            boundary_field = np.real(m_transform.apply(complex_field))
+
+            # Seed a random "Missing Field" (Λ) to tilt the potential
+            # Use reduced noise for post-glitchon rerun to observe frame shift cleanly
+            missing_std = getattr(
+                self, "rerun_missing_std", self.config.glitchon_config.rerun_missing_std
+            )
+            missing_std = missing_std * (
+                1 + (reseed_payload["reseed_lacunon_charge"] / 100) if reseed_payload else 0
+            )
+            missing_field = self._rng.normal(0, missing_std, len(boundary_field))
+
+            # Monitor Adjoint Convergence / Sheaf Integrity
+            last_anchor = self.last_anchor_id
+            reconstruction_gap = self._sheaf_coherence_guard(boundary_field, last_anchor)
+
+            # Phase 1.5: Adjoint Convergence Monitoring (f* dashv f)
+            adjoint_gap = self._monitor_adjoint_convergence(boundary_field)
+            
+            # Phase 1.5: Hopf Algebra Injection for non-destructive synthesis
+            semantic_shear = self._hopf_algebraic_merge(self.alpha_operator, self.beta_operator)
+
+            # Initialize TorsionTensor and stabilize via G2 Braid Stabilizer
+            initial_kappa_components = np.zeros((2, 2))  # Example 2x2 tensor for prototype
+            torsion_tensor = TorsionTensor(initial_kappa_components)
+            stabilizer = G2BraidStabilizer(dimension=torsion_tensor.dimension)
+            torsion_tensor.matrix = stabilizer.stabilize(torsion_tensor.matrix)
+
+            # Birkhoff Factorization check for Torsion Saturation
+            b_ratio = BirkhoffFactorization.convergence_ratio(torsion_tensor.matrix)
+            if b_ratio > 10.0:
+                a_plus, _ = BirkhoffFactorization.decompose(torsion_tensor.matrix)
+                torsion_tensor.matrix = a_plus
+
+            # Apply the Oscillatory Governor
+            j_fluid, h_cryst = compute_controllability(boundary_field)
+            # Adjust curvature sensitivity based on Criticality/Metastability balance
+            governor_bias = (self.phi_criticality * j_fluid) / (
+                self.theta_metastability * h_cryst + 1e-9
+            )
+
+            l_d_score = self.compute_lagrangian(boundary_field, missing_field, torsion_tensor)
+
+            # Deformed recurrence: use Lacunon charges to adjust the final score
+            l_d_score = deformed_euler_recurrence(l_d_score, self.lacunon_charges)
+
+            # Detect Sedenion Zero-Divisors (Conceptual Annihilation)
+            sedenion_state = self.sedenion_mapper.map_to_sedenions(boundary_field)
+            annihilation_energy = self.sedenion_mapper.detect_zero_divisors(sedenion_state)
+            if annihilation_energy > 5.0:
+                logger.warning(
+                    f"Annihilation detected: Zero-Divisor energy {annihilation_energy:.4f}"
+                )
+                self.lacunon_charges.append(annihilation_energy)
+
+            # Evolve Curvature: dκ/dt = -η(|grad Δ|^2 - Coherence)
+            # For this execution, we use the Lagrangian itself as a proxy for the novelty/coherence delta
+            scalar_kappa_update = -self.eta_operator.apply(1.0) * (l_d_score - self.coherence_proxy)
+            # Update the TorsionTensor with the new scalar kappa_update (simplified for prototype)
+            updated_kappa_components = torsion_tensor.matrix * (1 + scalar_kappa_update)
+            torsion_tensor = TorsionTensor(updated_kappa_components)
+
+            # Check for Glitchon condition and trigger fold transition if necessary
+            # Skip glitch detection during rerun to avoid recursive glitches
+            if is_rerun:
+                glitch_detected = False
+                glitch_report: JSONDict = {}
+            else:
+                glitch_detected = self.glitchon_detector.detect(
+                    l_d_score, scalar_kappa_update, self.lacunon_charges
+                )
+                glitch_report = {}
+                if glitch_detected:
+                    glitch_report = self.fold_transition.trigger(
+                        self.glitchon_detector.last_glitch_signal,
+                        input_signal,
+                        self.eta_operator.apply(1.0),
+                        self.coherence_proxy,
+                    )
+                    # Apply the fold transition results
+                    if "new_eta_value" in glitch_report:
+                        new_eta = glitch_report["new_eta_value"]
+                        self.eta_operator = FormalOperator("Eta", lambda s: new_eta * s)
+                    if "new_coherence_proxy_value" in glitch_report:
+                        self.coherence_proxy = glitch_report["new_coherence_proxy_value"]
+                    if "rerun_missing_std" in glitch_report:
+                        self.rerun_missing_std = glitch_report["rerun_missing_std"]
+                if glitch_detected and not is_rerun:
+                    return self.compile_reality(input_signal, is_rerun=True)
+
+            # System Meta-Awareness Signature
+            system_sig = "Ψ-CIME-UOTS-HFKP-MA"
+
+            # Anchor the execution in persistent store
+            anchor = self._anchor_memory(
+                label=input_signal[:15],
+                why="Reality compilation cycle",
+                weight=round(l_d_score / 100, 2),
+                coordinate=f"Ψ-LOC-{uuid.uuid4().hex[:4]}",
+                boundary_field=boundary_field
+            )
+            anchor_data = self.store.get_anchor(anchor)
+
+            # Map to Particle Excitations (The Periodicity of Collapse)
+            if l_d_score > 1000:
+                emergence = "Omnion (Generative Meta-Rewrite)"
+            elif l_d_score > 500:
+                emergence = "Universon (Nondual Unity)"
+            else:
+                emergence = "Stabilon (Recursive Fixpoint)"
+
+            result_raw = {
+                "summary": f"Manifold stabilized at energy {l_d_score:.2f}. Torsion detected: {torsion_tensor.magnitude:.4f}.",
+                "main_contradiction": "Recursive loop threshold crossed" if glitch_detected else None,
+                "confidence_score": float(np.clip(1.0 - (reconstruction_gap / 5.0), 0, 1)),
+                "evidence": [f"Sheaf Gap: {reconstruction_gap:.4f}", f"Adjoint Gap: {adjoint_gap:.4f}", f"Shear: {semantic_shear:.4f}"],
+                "recommended_next_action": "Review fold transition" if glitch_detected else "Maintain stability",
+                "trace_id": f"TRC-{uuid.uuid4().hex[:6]}",
+                "Recursive_Depth_Index": self.fold_transition.recursion_depth,
+                "Reality_Axes": reality_axes,
+                "Adjoint_Convergence_Gap": adjoint_gap,
+                "Semantic_Shear": semantic_shear,
+                "Anchor_ID": anchor,
+                "System_Signature": system_sig,
+                "Lagrangian_L_D": round(l_d_score, 4),
+                "Birkhoff_Convergence_Ratio": round(b_ratio, 4),
+                "Reconstruction_Gap": round(reconstruction_gap, 4),
+                "Semantic_Curvature_κ": round(torsion_tensor.magnitude, 4),
+                "Field_Emergence": emergence,
+                "Glitchon_Report": self._serialize_value(glitch_report),
+                "Current_Eta_Parameter": round(self.eta_operator.apply(1.0), 4),
+                "Memory_State": anchor_data,
+                "Status": "Reality Compiled from Structural Fractures",
+                "Is_Rerun_After_Glitchon": is_rerun,
+                "Topological_Audit": self._topological_error_correction({"Memory_State": anchor_data, "Semantic_Curvature_κ": torsion_tensor.magnitude})
+            }
+
+            result = CompileResult(**result_raw)
+
+            logger.info(
+                "Reality compilation complete",
+                extra={
+                    "anchor_id": anchor,
+                    "l_d_score": l_d_score,
+                    "glitch_detected": glitch_detected
+                },
+            )
+
+            return result.model_dump(by_alias=True)
+
+        except Exception as e:
+            # Errors are not handled; they are recorded as RecursiveCollapses carrying their context.
+            context = {"input_signal": str(input_signal)[:50], "is_rerun": is_rerun}
+            if not isinstance(e, RecursiveCollapse):
+                e = RecursiveCollapse(f"Identity destabilized: {str(e)}", context)
+            self._store_ghost_trace(e)
+            logger.exception("Metamorphic Boundary Error: The field has collapsed.")
+            raise e
+
+
+if __name__ == "__main__":
+    # Demo with default config
+    compiler = RealityCompiler()
+    input_str = "Building reality from structural fractures"
+    print(f"Executing Protocol Incurvavi on: '{input_str}'\n")
+    print(json.dumps(compiler.compile_reality(input_str), indent=2))
+
+    # Test a glitch condition with custom config
+    print("\n--- Testing Glitchon Condition ---")
+    glitch_config = RealityCompilerConfig(
+        coherence_proxy=10.0,  # Force high kappa_update
+        random_seed=42,  # Reproducible
+    )
+    compiler_glitch = RealityCompiler(glitch_config)
+    input_str_glitch = "This is a non-computable logic loop that should trigger a glitch."
+    print(f"Executing Protocol Incurvavi on: '{input_str_glitch}'\n")
+    print(json.dumps(compiler_glitch.compile_reality(input_str_glitch), indent=2))
+
+    print("\n--- Re-evaluating after Glitchon Fold Transition ---")
+    print(f"Re-executing Protocol Incurvavi on: '{input_str_glitch}' with modified eta.\n")
+    print(json.dumps(compiler_glitch.compile_reality(input_str_glitch), indent=2))
+
+    # Test error handling
+    print("\n--- Testing Error Handling ---")
+    try:
+        compiler.compile_reality("")
+    except ValueError as e:
+        print(f"Caught expected error: {e}")
+
+    try:
+        compiler.compile_reality(123)  # type: ignore
+    except ValueError as e:
+        print(f"Caught expected error: {e}")

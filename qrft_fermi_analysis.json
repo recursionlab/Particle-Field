@@ -1,0 +1,70 @@
+{
+  "transcript": "In 1961, a radio astronomer named Frank Drake wrote an equation predicting how many alien civilizations we should see in deep space. For those interested in aliens, this equation would become world fa...",
+  "initial_concepts": 15,
+  "contradiction_edges": 18,
+  "final_concepts": 6,
+  "final_relations": 10,
+  "entropy": 0.0,
+  "curvature": 0.0,
+  "stability": 1.0,
+  "contradictions": [
+    {
+      "source": "in 1961, a radio astronomer named frank drake wrote an equation predicting how m",
+      "target": "that contradiction is known as the fermy paradox",
+      "tension": 1.7356904120729595
+    },
+    {
+      "source": "in 1961, a radio astronomer named frank drake wrote an equation predicting how m",
+      "target": "our galaxy and the universe at large is silent",
+      "tension": 1.5650941906160152
+    },
+    {
+      "source": "for those interested in aliens, this equation would become world famous",
+      "target": "our galaxy and the universe at large is silent",
+      "tension": 0.0
+    },
+    {
+      "source": "for those interested in aliens, this equation would become world famous",
+      "target": "that contradiction is known as the fermy paradox",
+      "tension": 0.0
+    },
+    {
+      "source": "because what it predicts is insane and may prove something far more interesting ",
+      "target": "our galaxy and the universe at large is silent",
+      "tension": 0.0
+    },
+    {
+      "source": "because what it predicts is insane and may prove something far more interesting ",
+      "target": "that contradiction is known as the fermy paradox",
+      "tension": 0.0
+    },
+    {
+      "source": "the number of detectable civilizations that should exist in our galaxy right now",
+      "target": "our galaxy and the universe at large is silent",
+      "tension": 0.0
+    },
+    {
+      "source": "the number of detectable civilizations that should exist in our galaxy right now",
+      "target": "that contradiction is known as the fermy paradox",
+      "tension": 0.0
+    },
+    {
+      "source": "many physicists say we should see millions of civilizations just in our galaxy",
+      "target": "our galaxy and the universe at large is silent",
+      "tension": 0.0
+    },
+    {
+      "source": "many physicists say we should see millions of civilizations just in our galaxy",
+      "target": "that contradiction is known as the fermy paradox",
+      "tension": 0.0
+    }
+  ],
+  "particle_classification": {
+    "c0": "p0",
+    "c15": "p0",
+    "c4": "p0",
+    "c10": "p0",
+    "c13": "p0",
+    "c14": "p0"
+  }
+}

@@ -1,0 +1,179 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reality-compiler"
+version = "0.3.0"
+description = "QRFT/MRCOS Reality Compilation Engine"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=1.21",
+    "scipy>=1.7",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.5",
+    "pyyaml>=6.0",
+    "mcp>=1.27",
+    "aiosqlite>=0.19.0",
+    "psutil>=5.9.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pytest-cov>=4.0", "pytest-mock>=3.10", "hypothesis>=6.0", "ruff>=0.15", "mypy>=1.0", "mutmut>=2.0"]
+docs = ["mkdocs>=1.5", "mkdocs-material>=9.0"]
+
+[tool.pytest.ini_options]
+addopts = "-v --strict-markers --tb=short"
+testpaths = ["."]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+markers = [
+    "unit: Fast isolated tests",
+    "integration: Cross-module tests",
+    "property: Hypothesis-based tests",
+    "slow: Performance tests",
+]
+norecursedirs = [
+    ".venv",
+    "archive2",
+    "qrft-emergency-pack",
+    "cathedral",
+    "TEMPLE",
+    "__pycache__",
+    ".git",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".qodo",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = [
+    ".venv",
+    "archive2",
+    "qrft-emergency-pack",
+    "cathedral",
+    "TEMPLE",
+    "__pycache__",
+    ".git",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".qodo",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "PT",  # flake8-pytest-style
+    "T20", # flake8-print
+    "W",   # pycodestyle warnings
+    "N",   # pep8-naming
+    "SIM", # flake8-simplify
+    "RET", # flake8-return
+]
+ignore = [
+    "E501",  # line too long (handled by line-length)
+    "B008",  # function calls in default arguments
+]
+per-file-ignores = { "test_*.py" = ["S101", "PT011"] }
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["reality_compiler*"]
+exclude = ["archive2*", "cathedral*", "TEMPLE*", "qrft-emergency-pack*", "omega-pcf*", "research*", "tests*", "scripts*", "data*", "qrft_*.py"]
+
+[[tool.mypy.overrides]]
+module = "reality_compiler.*"
+disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = "test_reality_compiler"
+disallow_untyped_defs = false
+
+[tool.coverage.run]
+source = ["reality_compiler"]
+omit = [
+    "*/test_*.py",
+    "*/__pycache__/*",
+]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+show_missing = true
+skip_covered = true
+
+[tool.mutmut]
+paths_to_mutate = "reality_compiler/"
+backup = false
+runner = "python -m pytest"
+tests_dir = "."
+
+[tool.importlinter]
+root_package = "reality_compiler"
+
+[[tool.importlinter.contracts]]
+name = "Operators do not import from Pipeline"
+type = "layers"
+layers = [
+    "pipeline",
+    "glitchon",
+    "field",
+    "operators"
+]
+
+[[tool.importlinter.contracts]]
+name = "Field is independent of Glitchons"
+type = "forbidden"
+source_modules = ["reality_compiler.field"]
+forbidden_modules = ["reality_compiler.glitchon"]
+
+[[tool.importlinter.contracts]]
+name = "Strict Internal State Isolation"
+type = "forbidden"
+source_modules = [
+    "reality_compiler.operators",
+    "reality_compiler.field"
+]
+forbidden_modules = [
+    "reality_compiler.pipeline",
+    "reality_compiler.compiler"
+]
+
+[[tool.importlinter.contracts]]
+name = "Public API Isolation"
+type = "forbidden"
+source_modules = ["reality_compiler.operators", "reality_compiler.field", "reality_compiler.glitchon"]
+forbidden_modules = ["reality_compiler.compiler"]
+
+[[tool.importlinter.contracts]]
+name = "Pipeline only imports core components"
+type = "only_allow"
+source_modules = ["reality_compiler.pipeline"]
+allowed_modules = [
+    "reality_compiler.config", "reality_compiler.events", "reality_compiler.field",
+    "reality_compiler.glitchon", "reality_compiler.memory", "reality_compiler.operators",
+    "reality_compiler.state", "reality_compiler.routing", "reality_compiler.types",
+    "numpy", "pydantic", "uuid", "logging", "collections.abc", "typing", "scipy.ndimage",
+    "scipy.integrate" # For Berry Phase/Maslov Index if used in pipeline
+]

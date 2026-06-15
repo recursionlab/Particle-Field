@@ -1,0 +1,43 @@
+line-length = 100
+target-version = "py312"
+exclude = [
+    ".venv",
+    "archive2",
+    "qrft-emergency-pack",
+    "cathedral",
+    "TEMPLE",
+    "__pycache__",
+    ".git",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".qodo",
+]
+
+[lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "C4",
+    "PT",
+    "T20",
+    "W",
+    "N",
+    "SIM",
+    "RET",
+]
+ignore = [
+    "E501",
+    "B008",
+]
+
+[lint.per-file-ignores]
+"test_*.py" = ["S101", "PT011"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"

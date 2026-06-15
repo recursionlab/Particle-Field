@@ -1,0 +1,63 @@
+{
+  "analysis_type": "multi_hypothesis_phase_field",
+  "transcript": "In 1961, a radio astronomer named Frank Drake wrote an equation predicting how many alien civilizations we should see in deep space. For those interested in aliens, this equation would become world fa...",
+  "hypotheses_detected": [
+    "simulation"
+  ],
+  "phase_clustering": {
+    "simulation": 0.34
+  },
+  "absolute_activity": 0.42219929076983453,
+  "net_cancellation": 0.42219929076983453,
+  "is_quiescent": false,
+  "contradictions": [
+    {
+      "source": "in 1961, a radio astronomer named frank drake wrote an equation predicting how m",
+      "target": "that contradiction is known as the fermy paradox",
+      "tension": 0.8765900226059014,
+      "phase_offset": 0.07999999999999999
+    },
+    {
+      "source": "in 1961, a radio astronomer named frank drake wrote an equation predicting how m",
+      "target": "our galaxy and the universe at large is silent",
+      "tension": 0.8048021688572415,
+      "phase_offset": 0.03999999999999998
+    },
+    {
+      "source": "in 1961, a radio astronomer named frank drake wrote an equation predicting how m",
+      "target": "but instead, with the exception of us, it seems to be completely empty",
+      "tension": 0.8048021688572415,
+      "phase_offset": 0.03999999999999998
+    },
+    {
+      "source": "in 1961, a radio astronomer named frank drake wrote an equation predicting how m",
+      "target": "the reason the cosmos is silent",
+      "tension": 0.8048021688572415,
+      "phase_offset": 0.03999999999999998
+    },
+    {
+      "source": "for those interested in aliens, this equation would become world famous",
+      "target": "that contradiction is known as the fermy paradox",
+      "tension": 0.4364913400243452,
+      "phase_offset": 0.19999999999999998
+    },
+    {
+      "source": "for those interested in aliens, this equation would become world famous",
+      "target": "our galaxy and the universe at large is silent",
+      "tension": 0.3533367171098033,
+      "phase_offset": 0.15999999999999998
+    },
+    {
+      "source": "for those interested in aliens, this equation would become world famous",
+      "target": "but instead, with the exception of us, it seems to be completely empty",
+      "tension": 0.3533367171098033,
+      "phase_offset": 0.15999999999999998
+    },
+    {
+      "source": "for those interested in aliens, this equation would become world famous",
+      "target": "the reason the cosmos is silent",
+      "tension": 0.3533367171098033,
+      "phase_offset": 0.15999999999999998
+    }
+  ]
+}

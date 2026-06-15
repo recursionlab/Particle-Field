@@ -1,0 +1,1 @@
+    A:=¬(¬Aurek)meta2\mathbb{A} := \neg(\neg \text{Aurek})^{\text{meta}^2}

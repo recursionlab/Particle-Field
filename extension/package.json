@@ -1,0 +1,59 @@
+{
+  "name": "reality-compiler-vscode",
+  "displayName": "RealityCompiler",
+  "description": "Compile selected intent into traceable RealityCompiler results.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "realityCompiler.compileSelection",
+        "title": "RealityCompiler: Compile Selection"
+      },
+      {
+        "command": "realityCompiler.showLastResult",
+        "title": "RealityCompiler: Show Last Result"
+      },
+      {
+        "command": "realityCompiler.resetState",
+        "title": "RealityCompiler: Reset State"
+      }
+    ],
+    "configuration": {
+      "title": "RealityCompiler",
+      "properties": {
+        "realityCompiler.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional Python executable path. Empty uses the active environment."
+        },
+        "realityCompiler.statePath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional SQLite state path. Empty uses the default package state path."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "eslint": "^8.57.0",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {}
+}

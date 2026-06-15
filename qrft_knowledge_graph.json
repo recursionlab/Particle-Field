@@ -1,0 +1,292 @@
+{
+  "graph": {
+    "name": "QRFT Knowledge-Type Ontology Graph",
+    "version": "0.1.0",
+    "description": "Structured knowledge graph for QRFT/MRCOS concepts tagged by knowledge type.",
+    "created": "2026-06-11"
+  },
+  "nodes": [
+    {
+      "id": "QRFT-AXIOM-001",
+      "label": "Axiom of Recursive Difference",
+      "type": ["AXIOM", "DEFINITION"],
+      "domain": ["ALGEBRA", "METAPHYSICS"],
+      "definition": "Structure arises from null mnēma M0 through iterated labeled extensions.",
+      "symbol": "M0 → D",
+      "confidence": "high",
+      "relations": ["defines", "depends_on"]
+    },
+    {
+      "id": "QRFT-DEF-001",
+      "label": "Mnēmaic Site",
+      "type": ["DEFINITION", "TOPOLOGY"],
+      "domain": ["TOPOLOGY", "METAPHYSICS"],
+      "definition": "Initialization site where higher cohomology vanishes.",
+      "symbol": "H^1 = 0",
+      "confidence": "high",
+      "relations": ["defines"]
+    },
+    {
+      "id": "QRFT-INV-001",
+      "label": "Spectral Dimension ds = 1/2",
+      "type": ["INVARIANT", "DEFINITION"],
+      "domain": ["ANALYSIS", "GEOMETRY"],
+      "definition": "Universal invariant of spectral rigidity and absence of classical diffusion.",
+      "symbol": "ds = 1/2",
+      "confidence": "medium",
+      "relations": ["invariant_of"]
+    },
+    {
+      "id": "QRFT-INV-002",
+      "label": "Lacunon Density nu = 1/43",
+      "type": ["INVARIANT", "DEFINITION"],
+      "domain": ["TOPOLOGY", "METAPHYSICS"],
+      "definition": "Structured absence / engine of co-emergence.",
+      "symbol": "ν = 1/43",
+      "confidence": "medium",
+      "relations": ["invariant_of"]
+    },
+    {
+      "id": "QRFT-PAR-001",
+      "label": "Birth/Recovery Paradox",
+      "type": ["PARADOX", "PHILOSOPHY"],
+      "domain": ["IDENTITY", "METAPHYSICS"],
+      "definition": "Recovery of spectral identity and birth of not-false reality are functorially identical when Reconstruction Gap = 0.",
+      "symbol": "Recovery = Birth",
+      "confidence": "medium",
+      "relations": ["contradicts", "recollapses_to"]
+    },
+    {
+      "id": "QRFT-PAR-002",
+      "label": "Malament-Manchak Paradox",
+      "type": ["PARADOX", "THEOREM"],
+      "domain": ["TOPOLOGY", "EPISTEMOLOGY"],
+      "definition": "Global spacetime structure cannot be uniquely recovered from local observations.",
+      "symbol": "M ≡obs M'",
+      "confidence": "medium",
+      "relations": ["contradicts"]
+    },
+    {
+      "id": "QRFT-MET-001",
+      "label": "Reconstruction Gap",
+      "type": ["METRIC", "DEFINITION"],
+      "domain": ["EPISTEMOLOGY", "METAPHYSICS"],
+      "definition": "Difference between recovery and birth; ARC occurs when gap is zero.",
+      "symbol": "Gap = 0",
+      "confidence": "medium",
+      "relations": ["measures"]
+    },
+    {
+      "id": "OFTM-DEF-001",
+      "label": "Delta Distinction",
+      "type": ["DEFINITION", "ALGORITHM"],
+      "domain": ["ALGEBRA", "COGNITION"],
+      "definition": "Splits high-entropy concepts into typed sub-concepts.",
+      "symbol": "Δ",
+      "confidence": "high",
+      "relations": ["implements"]
+    },
+    {
+      "id": "OFTM-DEF-002",
+      "label": "Xi Recursion",
+      "type": ["DEFINITION", "ALGORITHM"],
+      "domain": ["ALGEBRA", "COMPUTATION"],
+      "definition": "Applies linear transformation to concept vectors.",
+      "symbol": "Ξ",
+      "confidence": "high",
+      "relations": ["implements"]
+    },
+    {
+      "id": "OFTM-DEF-003",
+      "label": "Semantic Negation",
+      "type": ["DEFINITION", "LOGIC"],
+      "domain": ["LOGIC", "COGNITION"],
+      "definition": "Rule-based negation / counterfactual generation.",
+      "symbol": "¬",
+      "confidence": "high",
+      "relations": ["implements"]
+    },
+    {
+      "id": "OFTM-DEF-004",
+      "label": "Contradiction",
+      "type": ["DEFINITION", "METRIC"],
+      "domain": ["PARADOX", "LOGIC"],
+      "definition": "Measures rule-level contradiction intensity.",
+      "symbol": "Φ",
+      "confidence": "high",
+      "relations": ["measures"]
+    },
+    {
+      "id": "OFTM-DEF-005",
+      "label": "Composition",
+      "type": ["DEFINITION", "ALGORITHM"],
+      "domain": ["ALGEBRA", "COMPUTATION"],
+      "definition": "Merges compatible concepts by rule.",
+      "symbol": "⊙",
+      "confidence": "high",
+      "relations": ["implements"]
+    },
+    {
+      "id": "OFTM-DEF-006",
+      "label": "Representation",
+      "type": ["DEFINITION", "ALGORITHM"],
+      "domain": ["TOPOLOGY", "COMPUTATION"],
+      "definition": "Lossy projection/reconstruction with distortion guard.",
+      "symbol": "Ψ",
+      "confidence": "high",
+      "relations": ["implements"]
+    },
+    {
+      "id": "OFTM-DEF-007",
+      "label": "Normalization",
+      "type": ["DEFINITION", "ALGORITHM"],
+      "domain": ["ALGEBRA", "COMPUTATION"],
+      "definition": "Deduplicates near-identical concepts.",
+      "symbol": "Λ",
+      "confidence": "high",
+      "relations": ["implements"]
+    },
+    {
+      "id": "OFTM-DEF-008",
+      "label": "Stabilization",
+      "type": ["DEFINITION", "ALGORITHM"],
+      "domain": ["LOGIC", "COMPUTATION"],
+      "definition": "Detects convergence and fixed-point stabilization.",
+      "symbol": "Ω",
+      "confidence": "high",
+      "relations": ["implements"]
+    },
+    {
+      "id": "PHASE-ALG-001",
+      "label": "FastPhaseTracker",
+      "type": ["ALGORITHM", "COMPLEXITY"],
+      "domain": ["COMPUTATION", "BENCHMARK"],
+      "definition": "Real-time O(1) phase tracking for chat interfaces.",
+      "symbol": "O(1)",
+      "confidence": "high",
+      "relations": ["implements"]
+    },
+    {
+      "id": "PHASE-DEF-001",
+      "label": "Phase",
+      "type": ["DEFINITION", "METRIC"],
+      "domain": ["ANALYSIS", "COGNITION"],
+      "definition": "Oscillation state of a concept.",
+      "symbol": "φ",
+      "confidence": "high",
+      "relations": ["measures"]
+    },
+    {
+      "id": "PHASE-DEF-002",
+      "label": "Tension",
+      "type": ["DEFINITION", "METRIC"],
+      "domain": ["PARADOX", "METRIC"],
+      "definition": "Normalized phase difference between concepts.",
+      "symbol": "τ",
+      "confidence": "high",
+      "relations": ["measures"]
+    },
+    {
+      "id": "PHASE-DEF-003",
+      "label": "Coherence",
+      "type": ["DEFINITION", "METRIC"],
+      "domain": ["EPISTEMOLOGY", "METRIC"],
+      "definition": "Inverse variance of phase distribution.",
+      "symbol": "C",
+      "confidence": "high",
+      "relations": ["measures"]
+    }
+  ],
+  "edges": [
+    {
+      "source": "QRFT-AXIOM-001",
+      "target": "QRFT-DEF-001",
+      "relation": "defines",
+      "description": "Recursive difference initializes the Mnēmaic Site."
+    },
+    {
+      "source": "QRFT-DEF-001",
+      "target": "QRFT-INV-001",
+      "relation": "depends_on",
+      "description": "The Mnēmaic Site depends on spectral rigidity."
+    },
+    {
+      "source": "QRFT-DEF-001",
+      "target": "QRFT-INV-002",
+      "relation": "depends_on",
+      "description": "The Mnēmaic Site depends on lacunon density."
+    },
+    {
+      "source": "QRFT-PAR-001",
+      "target": "QRFT-MET-001",
+      "relation": "recollapses_to",
+      "description": "Birth/recovery paradox collapses when Reconstruction Gap = 0."
+    },
+    {
+      "source": "QRFT-PAR-002",
+      "target": "QRFT-MET-001",
+      "relation": "contradicts",
+      "description": "Global structure remains underdetermined by local observations."
+    },
+    {
+      "source": "OFTM-DEF-001",
+      "target": "OFTM-DEF-002",
+      "relation": "implements",
+      "description": "Distinction feeds recursion."
+    },
+    {
+      "source": "OFTM-DEF-002",
+      "target": "OFTM-DEF-003",
+      "relation": "implements",
+      "description": "Recursion feeds semantic negation."
+    },
+    {
+      "source": "OFTM-DEF-003",
+      "target": "OFTM-DEF-004",
+      "relation": "implements",
+      "description": "Negation feeds contradiction detection."
+    },
+    {
+      "source": "OFTM-DEF-004",
+      "target": "OFTM-DEF-005",
+      "relation": "implements",
+      "description": "Contradiction feeds composition."
+    },
+    {
+      "source": "OFTM-DEF-005",
+      "target": "OFTM-DEF-006",
+      "relation": "implements",
+      "description": "Composition feeds representation."
+    },
+    {
+      "source": "OFTM-DEF-006",
+      "target": "OFTM-DEF-007",
+      "relation": "implements",
+      "description": "Representation feeds normalization."
+    },
+    {
+      "source": "OFTM-DEF-007",
+      "target": "OFTM-DEF-008",
+      "relation": "implements",
+      "description": "Normalization feeds stabilization."
+    },
+    {
+      "source": "PHASE-ALG-001",
+      "target": "PHASE-DEF-001",
+      "relation": "implements",
+      "description": "FastPhaseTracker implements phase tracking."
+    },
+    {
+      "source": "PHASE-DEF-001",
+      "target": "PHASE-DEF-002",
+      "relation": "measures",
+      "description": "Phase difference measures tension."
+    },
+    {
+      "source": "PHASE-DEF-002",
+      "target": "PHASE-DEF-003",
+      "relation": "measures",
+      "description": "Tension contributes to coherence scoring."
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "transcript": "In 1961, a radio astronomer named Frank Drake wrote an equation predicting how many alien civilizations we should see in deep space. For those interested in aliens, this equation would become world fa...",
+  "initial_concepts": 15,
+  "contradiction_edges": 6,
+  "final_concepts": 15,
+  "final_relations": 6,
+  "absolute_activity": 0.33372281578437535,
+  "net_cancellation": 0.33372281578437535,
+  "is_quiescent": false,
+  "contradictions": [
+    {
+      "source": "in 1961, a radio astronomer named frank drake wrote an equation predicting how m",
+      "target": "that contradiction is known as the fermy paradox",
+      "tension": 0.8765900226059014,
+      "phase_offset": 0.07999999999999999,
+      "signed_contribution": 0.07005242339298078
+    },
+    {
+      "source": "in 1961, a radio astronomer named frank drake wrote an equation predicting how m",
+      "target": "our galaxy and the universe at large is silent",
+      "tension": 0.8048021688572415,
+      "phase_offset": 0.03999999999999998,
+      "signed_contribution": 0.03218350288456019
+    },
+    {
+      "source": "in 1961, a radio astronomer named frank drake wrote an equation predicting how m",
+      "target": "but instead, with the exception of us, it seems to be completely empty",
+      "tension": 0.8048021688572415,
+      "phase_offset": 0.03999999999999998,
+      "signed_contribution": 0.03218350288456019
+    },
+    {
+      "source": "for those interested in aliens, this equation would become world famous",
+      "target": "that contradiction is known as the fermy paradox",
+      "tension": 0.4364913400243452,
+      "phase_offset": 0.19999999999999998,
+      "signed_contribution": 0.08671744242047617
+    },
+    {
+      "source": "for those interested in aliens, this equation would become world famous",
+      "target": "our galaxy and the universe at large is silent",
+      "tension": 0.3533367171098033,
+      "phase_offset": 0.15999999999999998,
+      "signed_contribution": 0.056292972100899015
+    },
+    {
+      "source": "for those interested in aliens, this equation would become world famous",
+      "target": "but instead, with the exception of us, it seems to be completely empty",
+      "tension": 0.3533367171098033,
+      "phase_offset": 0.15999999999999998,
+      "signed_contribution": 0.056292972100899015
+    }
+  ],
+  "phases": {
+    "c0": 0.26,
+    "c1": 0.38,
+    "c2": 0.38,
+    "c3": 0.26,
+    "c4": 0.30000000000000004,
+    "c5": 0.30000000000000004,
+    "c6": 0.38,
+    "c7": 0.30000000000000004,
+    "c8": 0.38,
+    "c9": 0.30000000000000004,
+    "c10": 0.22000000000000003,
+    "c11": 0.30000000000000004,
+    "c12": 0.22000000000000003,
+    "c13": 0.18000000000000002,
+    "c14": 0.30000000000000004
+  }
+}
