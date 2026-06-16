@@ -535,7 +535,7 @@ class RealityCompiler:
         missing_field: np.ndarray,
         torsion_tensor: TorsionTensor,
         historical_identity_field: np.ndarray | None = None,
-        **kwargs,
+        **kwargs: Any,
     ) -> float:
         """
         Compute the Lagrangian of Development (L_D) using MacMahon bound state logic.

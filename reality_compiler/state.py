@@ -15,17 +15,19 @@ from pathlib import Path
 from typing import Any, cast
 
 import aiosqlite
-import sqlite_vec
 import numpy as np
+import sqlite_vec
 
-from reality_compiler.serialization import dumps_json, load_json
+from reality_compiler.serialization import dumps_json, loads_json
 
 logger = logging.getLogger(__name__)
+
 
 class CrystallizationDecay:
     """
     Manages relational weight pruning for memory anchors based on salience decay.
     """
+
     def __init__(self, decay_rate: float = 0.05):
         self.decay_rate = decay_rate
 
@@ -43,12 +45,14 @@ class AsyncStateStore:
     def __init__(self, db_path: str):
         # Ensure all state files are anchored in the data/ directory
         path = Path(db_path)
-        if not path.is_absolute() and not str(path).startswith("data/"):
-            path = Path("data") / path
+        if not path.is_absolute():
+            parts = path.parts
+            if parts[0] not in ("data", "."):
+                path = Path("data") / path
         self.db_path = str(path)
         self.omega_osc = 1.0 / (2 * 3.14159 * 42)
         self.decay_engine = CrystallizationDecay()
-        self.torsion_registry = TorsionRegistry(db_path)
+        self.torsion_registry = TorsionRegistry(self.db_path)
 
     @contextlib.asynccontextmanager
     async def connection(self) -> aiosqlite.Connection:
@@ -56,11 +60,11 @@ class AsyncStateStore:
         async with aiosqlite.connect(self.db_path) as db:
             yield db
 
-    async def initialize(self):
+    async def initialize(self) -> None:
         async with self.connection() as db:
             # Ensure directory exists
             Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
-            
+
             # Load sqlite-vec extension for local vector search
             await db.enable_load_extension(True)
             await db.execute("SELECT load_extension(?)", (sqlite_vec.loadable_path(),))
@@ -83,6 +87,17 @@ class AsyncStateStore:
                 )
                 """
             )
+            # Persist complete compilation runs for historical auditing
+            await db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS runs (
+                    id TEXT PRIMARY KEY,
+                    request_json TEXT,
+                    result_json TEXT,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
             # Local Vector Table (Replacement for pgvector)
             await db.execute(
                 """
@@ -95,7 +110,7 @@ class AsyncStateStore:
             await db.commit()
         await self.torsion_registry.initialize()
 
-    async def save_anchor(self, anchor_id: str, data: dict[str, Any]):
+    async def save_anchor(self, anchor_id: str, data: dict[str, Any]) -> None:
         async with self.connection() as db:
             # Move memory lattice from volatile RAM to persistent SQLite anchor.
             json_payload = dumps_json(data)
@@ -113,34 +128,52 @@ class AsyncStateStore:
                 )
             await db.commit()
 
-    async def save_event(self, event: dict[str, Any]):
-        async with self.connection() as db: # type: ignore
+    async def save_event(self, event: dict[str, Any]) -> None:
+        async with self.connection() as db:
             async with db.cursor() as cursor:
                 await cursor.execute(
                     "INSERT INTO events (pipeline_run_id, event_type, stage_name, input_signal, payload_json, metadata_json) VALUES (?, ?, ?, ?, ?, ?)",
-                    (event.get("pipeline_run_id"), event.get("event_type"), event.get("stage_name"), event.get("input_signal"), dumps_json(event.get("payload", {})), dumps_json(event.get("metadata", {})))
+                    (
+                        event.get("pipeline_run_id"),
+                        event.get("event_type"),
+                        event.get("stage_name"),
+                        event.get("input_signal"),
+                        dumps_json(event.get("payload", {})),
+                        dumps_json(event.get("metadata", {})),
+                    ),
                 )
+            await db.commit()
+
+    async def save_run(self, run_id: str, request: dict[str, Any], result: dict[str, Any]) -> None:
+        """Persists a complete compilation run with request/result context."""
+        async with self.connection() as db:
+            await db.execute(
+                "INSERT OR REPLACE INTO runs (id, request_json, result_json) VALUES (?, ?, ?)",
+                (run_id, dumps_json(request), dumps_json(result)),
+            )
             await db.commit()
 
     async def get_anchor(self, anchor_id: str) -> dict[str, Any] | None:
         """Retrieves a persistent anchor from the SQLite store."""
-        async with self.connection() as db: # type: ignore
+        async with self.connection() as db:
             cursor = await db.execute("SELECT payload FROM anchors WHERE id = ?", (anchor_id,))
             row = await cursor.fetchone()
             if row:
-                return load_json(row[0])
+                return loads_json(row[0])
             return None
 
     async def list_anchors(self, limit: int = 100) -> list[dict[str, Any]]:
         """Lists the last N persistent anchors."""
-        async with self.connection() as db: # type: ignore
+        async with self.connection() as db:
             cursor = await db.execute(
                 "SELECT payload FROM anchors ORDER BY timestamp DESC LIMIT ?", (limit,)
             )
             rows = await cursor.fetchall()
-            return [load_json(row[0]) for row in rows]
+            return [loads_json(row[0]) for row in rows]
 
-    async def search_similar_anchors(self, query_vector: list[float], limit: int = 5) -> list[dict[str, Any]]:
+    async def search_similar_anchors(
+        self, query_vector: list[float], limit: int = 5
+    ) -> list[dict[str, Any]]:
         """
         Retrieves similar anchors using vector similarity search in chunks_vec.
         Returns joined metadata from the anchors table.
@@ -161,9 +194,9 @@ class AsyncStateStore:
                 (sqlite_vec.serialize_float32(query_vector), limit),
             )
             rows = await cursor.fetchall()
-            return [{**load_json(row[0]), "search_distance": row[1]} for row in rows]
+            return [{**loads_json(row[0]), "search_distance": row[1]} for row in rows]
 
-    async def prune_anchors(self, threshold: float):
+    async def prune_anchors(self, threshold: float) -> None:
         """Stigmergic Pheromone Decay: Evaporate weights and prune below resonance threshold."""
         async with self.connection() as db:
             # Insights that aren't reinforced 'evaporate' from the state.
@@ -183,8 +216,8 @@ class TorsionRegistry:
         self.db_path = db_path
         self.omega_osc = 1.0 / (2 * 3.14159 * 42)
 
-    async def initialize(self):
-        async with aiosqlite.connect(self.db_path) as db: # type: ignore
+    async def initialize(self) -> None:
+        async with aiosqlite.connect(self.db_path) as db:
             # WAL mode ensures three-rail reversibility during high-torsion events
             await db.execute("PRAGMA journal_mode=WAL")
             await db.execute("PRAGMA synchronous=NORMAL")
@@ -204,6 +237,20 @@ class TorsionRegistry:
             )
             await db.execute(
                 """
+                CREATE TABLE IF NOT EXISTS events (
+                    id TEXT PRIMARY KEY,
+                    pipeline_run_id TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    stage_name TEXT,
+                    input_signal TEXT,
+                    payload_json TEXT NOT NULL,
+                    metadata_json TEXT NOT NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            await db.execute(
+                """
                 CREATE TABLE IF NOT EXISTS torsion_residues (
                     id TEXT PRIMARY KEY,
                     residue_data TEXT NOT NULL, -- Storing numpy array as JSON list
@@ -214,14 +261,16 @@ class TorsionRegistry:
             )
             await db.commit()
 
-    async def save_residue(self, residue_id: str, residue_array: np.ndarray, context: dict[str, Any]):
-        """Persists a single torsion residue (numpy array) with its context.""" # type: ignore
-        async with aiosqlite.connect(self.db_path) as db: # type: ignore
+    async def save_residue(
+        self, residue_id: str, residue_array: np.ndarray, context: dict[str, Any]
+    ) -> None:
+        """Persists a single torsion residue (numpy array) with its context."""
+        async with aiosqlite.connect(self.db_path) as db:
             await db.execute(
                 "INSERT OR REPLACE INTO torsion_residues (id, residue_data, context_json) VALUES (?, ?, ?)",
                 (
                     residue_id,
-                    dumps_json(residue_array.tolist()), # Convert numpy array to list for JSON
+                    dumps_json(residue_array.tolist()),  # Convert numpy array to list for JSON
                     dumps_json(context),
                 ),
             )
@@ -229,21 +278,25 @@ class TorsionRegistry:
             logger.debug("Torsion residue saved: %s", residue_id)
 
     async def get_residue(self, residue_id: str) -> tuple[np.ndarray, dict[str, Any]] | None:
-        """Retrieves a torsion residue and its context.""" # type: ignore
-        async with aiosqlite.connect(self.db_path) as db: # type: ignore
-            cursor = await db.execute("SELECT residue_data, context_json FROM torsion_residues WHERE id = ?", (residue_id,))
+        """Retrieves a torsion residue and its context."""
+        async with aiosqlite.connect(self.db_path) as db:
+            cursor = await db.execute(
+                "SELECT residue_data, context_json FROM torsion_residues WHERE id = ?",
+                (residue_id,),
+            )
             row = await cursor.fetchone()
             if row:
-                residue_array = np.array(load_json(cast(str, row[0])))
-                context = load_json(row[1])
+                residue_array = np.array(loads_json(cast(str, row[0])))
+                context = loads_json(row[1])
                 return residue_array, context
             return None
 
     async def prune_residues(self, max_residues: int, decay_factor: float = 0.1) -> int:
-        """Prunes oldest torsion residues if count exceeds max_residues.""" # type: ignore
-        async with aiosqlite.connect(self.db_path) as db: # type: ignore
+        """Prunes oldest torsion residues if count exceeds max_residues."""
+        async with aiosqlite.connect(self.db_path) as db:
             cursor = await db.execute("SELECT COUNT(*) FROM torsion_residues")
-            count = (await cursor.fetchone())[0]
+            row = await cursor.fetchone()
+            count = row[0] if row else 0
             if count > max_residues:
                 prune_count = int(count * decay_factor)
                 await db.execute(
@@ -277,7 +330,7 @@ class SQLiteStateStore:
         """Parity method for AsyncStateStore initialization."""
         pass
 
-    def connection(self):
+    def connection(self) -> sqlite3.Connection:
         return self.conn
 
     def _initialize_schema(self) -> None:
@@ -333,7 +386,9 @@ class SQLiteStateStore:
         self.conn.commit()
 
     def _ensure_schema_meta(self) -> None:
-        row = self.conn.execute("SELECT value FROM schema_meta WHERE key = 'schema_version'").fetchone()
+        row = self.conn.execute(
+            "SELECT value FROM schema_meta WHERE key = 'schema_version'"
+        ).fetchone()
         if row is None:
             self.conn.execute(
                 "INSERT INTO schema_meta(key, value) VALUES ('schema_version', ?)",
@@ -398,8 +453,8 @@ class SQLiteStateStore:
             return None
         return {
             "id": row["id"],
-            "request": load_json(row["request_json"]),
-            "result": load_json(row["result_json"]),
+            "request": loads_json(row["request_json"]),
+            "result": loads_json(row["result_json"]),
             "created_at": row["created_at"],
         }
 
@@ -425,14 +480,18 @@ class SQLiteStateStore:
         )
         self.conn.commit()
 
-    def list_events(self, pipeline_run_id: str | None = None, limit: int = 1000) -> list[dict[str, Any]]:
+    def list_events(
+        self, pipeline_run_id: str | None = None, limit: int = 1000
+    ) -> list[dict[str, Any]]:
         if pipeline_run_id:
             rows = self.conn.execute(
                 "SELECT * FROM events WHERE pipeline_run_id = ? ORDER BY created_at LIMIT ?",
                 (pipeline_run_id, limit),
             ).fetchall()
         else:
-            rows = self.conn.execute("SELECT * FROM events ORDER BY created_at LIMIT ?", (limit,)).fetchall()
+            rows = self.conn.execute(
+                "SELECT * FROM events ORDER BY created_at LIMIT ?", (limit,)
+            ).fetchall()
         return [
             {
                 "id": row["id"],
@@ -441,8 +500,8 @@ class SQLiteStateStore:
                 "event_type": row["event_type"],
                 "stage_name": row["stage_name"],
                 "input_signal": row["input_signal"],
-                "payload": load_json(row["payload_json"]),
-                "metadata": load_json(row["metadata_json"]),
+                "payload": loads_json(row["payload_json"]),
+                "metadata": loads_json(row["metadata_json"]),
                 "created_at": row["created_at"],
             }
             for row in rows
@@ -470,7 +529,7 @@ class SQLiteStateStore:
                 "run_id": row["run_id"],
                 "name": row["name"],
                 "value": row["value"],
-                "evidence": load_json(row["evidence_json"]),
+                "evidence": loads_json(row["evidence_json"]),
                 "created_at": row["created_at"],
             }
             for row in rows
@@ -502,11 +561,10 @@ class SQLiteStateStore:
         ).fetchone()
         if row is None:
             return None
-        return cast(dict[str, Any], load_json(row["payload_json"]))
+        return cast(dict[str, Any], loads_json(row["payload_json"]))
 
     def _list(self, table: str, limit: int) -> list[dict[str, Any]]:
         rows = self.conn.execute(
-            f"SELECT * FROM {table} ORDER BY rowid DESC LIMIT ?",
-            (limit,),
+            f"SELECT * FROM {table} ORDER BY created_at DESC LIMIT ?", (limit,)
         ).fetchall()
-        return [load_json(row["payload_json"]) for row in rows]
+        return [loads_json(row["payload_json"]) for row in rows]

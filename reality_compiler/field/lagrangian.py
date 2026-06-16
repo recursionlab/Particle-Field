@@ -1,27 +1,26 @@
-import numpy as np
 from typing import Any
+
+import numpy as np
 
 from reality_compiler.field.torsion import TorsionTensor
 
 
 def macmahon_bps_count(delta_field: np.ndarray, max_terms: int = 10) -> np.ndarray:
-    """
+    r"""
     Proper implementation of the MacMahon infinite product expansion potential.
     The potential V = ln M(q) = \sum_{n=1}^\infty -n * ln(1-q^n) represents the
     generating function for Donaldson-Thomas (DT) invariants.
     """
     if delta_field.size == 0:
         return np.zeros_like(delta_field)
-    
+
     q = np.exp(-np.abs(delta_field))
-    
-    potential = np.zeros_like(q)
-    for n in range(1, max_terms + 1):
-        # Use log1p for numerical stability: ln(1-x) = log1p(-x)
-        # This properly implements the expansion for the generating function of DT invariants
-        potential -= n * np.log1p(-np.power(q, n) + 1e-18)
-        
-    return potential
+
+    # Vectorized implementation using broadcasting for the infinite product expansion
+    n = np.arange(1, max_terms + 1)
+    qn = np.power(q[:, np.newaxis], n)
+    term_potential = -n * np.log1p(-qn + 1e-18)
+    return np.sum(term_potential, axis=1)
 
 
 def compute_lagrangian(
@@ -36,41 +35,38 @@ def compute_lagrangian(
     pt_symmetry_balance: float = 1.0,
     max_terms: int = 4,
     annihilation_energy: float = 0.0,
-    **kwargs: Any
+    **kwargs: Any,
 ) -> float:
     """
     Compute the Lagrangian of Development (L_D) using MacMahon bound state logic.
-    
-    Args:
-        delta_field: Distinction field (Δ-Space)
-        missing_field: Missing field (Λ)
-        torsion_tensor: TorsionTensor representing semantic shear
-        alpha: Kinetic cost of distinction
-        beta: Potential for recursive self-modeling
-        gamma: Stability/truth-collapse pressure
-        theta: Gradient/Lacunon coupling
-        eta: Curvature sensitivity
-        pt_symmetry_balance: PT-Symmetry damping gain
-        max_terms: Maximum terms for MacMahon approximation
-        annihilation_energy: Penalty for zero-divisor contradictions (Jacobi Scar)
-            
-    Returns:
-        Lagrangian score as float
+    Properly normalized for numerical stability.
     """
-    # The 'Jacobi Scar' penalty derived from the Torsion Tensor components
-    scar_penalty = torsion_tensor.magnitude # Use magnitude for scalar scar_penalty
+    if delta_field.size == 0:
+        return 0.0
 
+    # Jacobi Scar penalty from Torsion Tensor
+    scar_penalty = torsion_tensor.magnitude
+
+    # Gradient kinetic term
     grad_delta = np.gradient(delta_field)
     kinetic = (alpha + eta * scar_penalty) * np.sum(np.square(grad_delta))
-    
+
+    # Re-entry/recursive coupling
     reentry = beta * np.sum(delta_field * np.roll(delta_field, 1))
 
-    # Simplified MacMahon potential (using first few terms)
-    q = np.clip(delta_field, 0.01, 0.99) # Ensure q is within (0,1) for log
-    crystalline_potential = np.sum([-n * np.log(1 - q**n + 1e-15) for n in range(1, max_terms + 1)], axis=0)
-    
+    # Proper MacMahon BPS bound state potential
+    crystalline_potential = macmahon_bps_count(delta_field, max_terms)
     collapse = gamma * np.sum(crystalline_potential)
+
+    # Missing field coupling (Lacunon)
     missing_coupling = theta * np.sum(missing_field * delta_field)
-    
-    L_D = kinetic + reentry + collapse + missing_coupling - annihilation_energy
-    return float(L_D * pt_symmetry_balance)
+
+    # Assemble Lagrangian
+    l_d = kinetic + reentry + collapse + missing_coupling - annihilation_energy
+
+    # Normalize by field size to prevent unbounded growth
+    norm_factor = np.sqrt(len(delta_field)) + 1e-9
+    l_d_normalized = float(l_d * pt_symmetry_balance / norm_factor)
+
+    # Clamp to reasonable range for interpretability
+    return float(np.clip(l_d_normalized, 0.0, 10000.0))

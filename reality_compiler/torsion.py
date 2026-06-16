@@ -1,18 +1,23 @@
-import numpy as np
-from pydantic import BaseModel, ConfigDict, field_validator, Field
 from typing import Annotated
+
+import numpy as np
 import numpy.typing as npt
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
 
 class TorsionTensor(BaseModel):
     """
     Represents the state of 'Semantic Shear' as a Hermitian tensor.
     Strictly validates physical invariants (Self-Adjointness).
     """
+
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
-    matrix: Annotated[npt.NDArray[np.float64], Field(description="The Torsion matrix representation")]
+    matrix: Annotated[
+        npt.NDArray[np.float64], Field(description="The Torsion matrix representation")
+    ]
 
-    @field_validator('matrix')
+    @field_validator("matrix")
     @classmethod
     def ensure_hermitian(cls, v: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         """
@@ -21,14 +26,14 @@ class TorsionTensor(BaseModel):
         """
         if v.ndim != 2 or v.shape[0] != v.shape[1]:
             raise ValueError("Torsion tensor must be a square matrix.")
-        
+
         # For real-valued semantic space, Hermitian is equivalent to Symmetric
         if not np.allclose(v, v.conj().T, atol=1e-7):
             raise ValueError("Manifold Violation: TorsionTensor must be Hermitian.")
         return v
 
     @classmethod
-    def create_identity(cls, dim: int) -> 'TorsionTensor':
+    def create_identity(cls, dim: int) -> "TorsionTensor":
         """Factory method to create a dimension-aware Euclidean ground state."""
         matrix = np.eye(dim, dtype=np.float64)
         return cls(matrix=matrix)
@@ -49,11 +54,11 @@ class TorsionTensor(BaseModel):
     def trilinear_functional(self, u: np.ndarray, v: np.ndarray, w: np.ndarray) -> float:
         """
         Rigorous implementation of the Torsion 3-form functional.
-        
+
         Geometric Interpretation:
-        The functional $\Phi(u, v, w) = \text{Tr}(T \cdot [u, [v, w]])$ captures the
-        non-associative volume anomaly in the semantic fiber bundle. It represents 
-        the Chern-Simons 3-form contraction where the Torsion matrix $T$ acts as 
+        The functional $\\Phi(u, v, w) = \text{Tr}(T \\cdot [u, [v, w]])$ captures the
+        non-associative volume anomaly in the semantic fiber bundle. It represents
+        the Chern-Simons 3-form contraction where the Torsion matrix $T$ acts as
         the connection coefficient over the distinction field.
         """
         # Hamiltonian-based triple product contraction: Tr(T * [u, [v, w]])

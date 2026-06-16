@@ -182,7 +182,7 @@ def emit_event(
     payload: dict[str, Any] | None = None,
     metadata: dict[str, Any] | None = None,
     bus: EventBus | None = None,
-    **kwargs: Any
+    **kwargs: Any,
 ) -> CompilationEvent:
     """Emit a compilation event to the global event store."""
     event = CompilationEvent(
@@ -328,7 +328,7 @@ def emit_stage_event(
     payload: dict[str, Any] | None = None,
     metadata: dict[str, Any] | None = None,
     bus: EventBus | None = None,
-    **kwargs: Any
+    **kwargs: Any,
 ) -> CompilationEvent:
     """Emit a stage-specific event."""
     return emit_event(
@@ -339,5 +339,5 @@ def emit_stage_event(
         payload=payload,
         metadata=metadata,
         bus=bus,
-        **kwargs
+        **kwargs,
     )

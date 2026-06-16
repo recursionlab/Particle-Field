@@ -87,7 +87,9 @@ class SpectralGhostDiscovery:
 
         return traces
 
-    def _spectral_decomposition(self, matrix: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    def _spectral_decomposition(
+        self, matrix: NDArray[np.float64]
+    ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         """Return eigenvalues and eigenvectors for a torsion matrix."""
         arr = np.asarray(matrix, dtype=np.float64)
         if arr.size == 0 or arr.ndim < 2:
@@ -99,7 +101,9 @@ class SpectralGhostDiscovery:
         stored = self.ghost_trace_manager.ghost_traces
         if not stored:
             return 0.0
-        return float(np.mean([1.0 / (1.0 + abs(item.get("lacunon_charge", 0.0))) for item in stored]))
+        return float(
+            np.mean([1.0 / (1.0 + abs(item.get("lacunon_charge", 0.0))) for item in stored])
+        )
 
     @staticmethod
     def _to_dict(trace: GhostTrace) -> dict[str, Any]:

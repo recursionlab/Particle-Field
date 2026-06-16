@@ -63,8 +63,8 @@ class GhostTraceManager:
         logger.error(f"GhostTrace captured: {trace_id}", extra=log_extra)
         return trace_id
 
-    def get_reinjector(
-        self, ghost_trace_id: str, current_eta: float, current_coherence_proxy: float
+    def get_reseed_payload(
+        self, ghost_trace_id: str, current_eta: float = 0.3, current_coherence_proxy: float = 100.0
     ) -> dict[str, Any] | None:
         """
         Create a re-seeding payload from a stored GhostTrace.

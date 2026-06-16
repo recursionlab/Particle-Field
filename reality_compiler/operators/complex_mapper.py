@@ -19,6 +19,7 @@ logger = logging.getLogger("reality_compiler.operators.complex_mapper")
 @dataclass
 class ComplexState:
     """Complex representation of the boundary field."""
+
     real_part: FieldArray
     imag_part: FieldArray
     phase: FieldArray

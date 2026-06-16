@@ -18,7 +18,6 @@ import psutil  # type: ignore[import-untyped]
 
 if typing.TYPE_CHECKING:
     from reality_compiler.config import RealityCompilerConfig
-    from reality_compiler.operators.adjoint import SpectralGapMonitor
 
 from reality_compiler.types import FieldArray
 
@@ -28,9 +27,10 @@ logger = logging.getLogger("reality_compiler.operators.vitality")
 @dataclass
 class VitalityState:
     """Current vitality state of the system."""
-    j_fluid: float = 0.0      # Modal controllability (novelty/exploration)
-    h_cryst: float = 0.0      # Average controllability (stability/integration)
-    phi_criticality: float = 1.0   # J-controllability bias
+
+    j_fluid: float = 0.0  # Modal controllability (novelty/exploration)
+    h_cryst: float = 0.0  # Average controllability (stability/integration)
+    phi_criticality: float = 1.0  # J-controllability bias
     theta_metastability: float = 1.0  # H-controllability bias
     vitality_ratio: float = 1.0  # J/H ratio for phase detection
 
@@ -81,7 +81,7 @@ class VitalityMonitor:
         self,
         field: FieldArray,
         m_script_labels: list[str] | None = None,
-        config: "RealityCompilerConfig" | None = None,
+        config: RealityCompilerConfig | None = None,
     ) -> VitalityState:
         """
         Update vitality state based on field and M-Script operator labels.
@@ -104,7 +104,9 @@ class VitalityMonitor:
             # Paradox (τ) or Loop (↺) increases criticality (phi)
             if "τ" in m_script_labels or "↺" in m_script_labels:
                 phi_bias *= 1.5
-                logger.debug(f"Vitality: Torsion/Loop labels detected. Boosting Phi to {phi_bias:.2f}")
+                logger.debug(
+                    f"Vitality: Torsion/Loop labels detected. Boosting Phi to {phi_bias:.2f}"
+                )
             # Unity (Ω) increases metastability (theta)
             if "Ω" in m_script_labels:
                 theta_bias *= 1.2
@@ -112,7 +114,9 @@ class VitalityMonitor:
 
         # Van der Waals Exploration: Peer down alternate logic tracks if novel signal is low
         if j_fluid < 10.0:
-            logger.info("Vitality: Novelty low (dead end detected). Activating Van der Waals drift.")
+            logger.info(
+                "Vitality: Novelty low (dead end detected). Activating Van der Waals drift."
+            )
             drift = np.random.uniform(0.7, 1.3)  # Increased volatility
         else:
             drift = np.random.uniform(0.95, 1.05)
@@ -135,22 +139,22 @@ class VitalityMonitor:
     def get_current_vitality(self, matrix: np.ndarray | None = None) -> dict[str, typing.Any]:
         """
         Query real-time system load and spectral health.
-        
+
         Args:
             matrix: Optional current Torsion matrix (np.ndarray) for spectral gap analysis.
         """
         from reality_compiler.operators.adjoint import SpectralGapMonitor
-        
-        load = psutil.cpu_percent(interval=None) # type: ignore
+
+        load = psutil.cpu_percent(interval=None)  # type: ignore
         spectral_health = {}
         if matrix is not None:
             spectral_health = SpectralGapMonitor.analyze_spectral_health(matrix)
-            
+
         return {
             "cpu_load_percent": load,
             "spectral_health": spectral_health,
             "vitality_ratio": self.state.vitality_ratio,
-            "phase": self.get_phase()
+            "phase": self.get_phase(),
         }
 
     def get_governor_bias(self) -> float:
@@ -173,7 +177,7 @@ class VitalityMonitor:
             return "ORDERED"  # H >> J
         return "EDGE_OF_CHAOS"  # Balanced
 
-    def adjust_poll_interval(self, config: "RealityCompilerConfig") -> None:
+    def adjust_poll_interval(self, config: RealityCompilerConfig) -> None:
         """
         Automatically adjust daemon_poll_ms based on CPU load during high-torsion events.
         High torsion (J/H > 1.5) + High CPU Peg (> 80%) = Increase poll interval.

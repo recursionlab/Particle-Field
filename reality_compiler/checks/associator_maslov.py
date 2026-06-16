@@ -33,7 +33,9 @@ class AssociatorNormCheck:
     def __init__(self, threshold: float = 1.0) -> None:
         self.threshold = threshold
 
-    def check(self, a: NDArray[np.float64], b: NDArray[np.float64], c: NDArray[np.float64]) -> AssociatorReport:
+    def check(
+        self, a: NDArray[np.float64], b: NDArray[np.float64], c: NDArray[np.float64]
+    ) -> AssociatorReport:
         left = (a * b) * c
         right = a * (b * c)
         associator = left - right
@@ -45,7 +47,9 @@ class AssociatorNormCheck:
             associator_norm=norm,
             normalized_associator=normalized,
             status=status,
-            message="Associator norm is within threshold." if status == "nominal" else "Associator drift exceeds threshold.",
+            message="Associator norm is within threshold."
+            if status == "nominal"
+            else "Associator drift exceeds threshold.",
         )
 
 
@@ -65,5 +69,7 @@ class MaslovGapCheck:
             gap_before=float(gap_before),
             gap_after=gap_after,
             status=status,
-            message="Maslov refractive gap is bounded." if status == "nominal" else "Maslov refractive gap increased unexpectedly.",
+            message="Maslov refractive gap is bounded."
+            if status == "nominal"
+            else "Maslov refractive gap increased unexpectedly.",
         )

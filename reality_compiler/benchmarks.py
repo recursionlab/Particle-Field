@@ -26,18 +26,19 @@ class BenchmarkResult:
     max_seconds: float
 
 
-def benchmark_compile(
+async def benchmark_compile(
     iterations: int = 10,
     input_signal: str = "fold paradox unity gap",
     config: RealityCompilerConfig | None = None,
 ) -> BenchmarkResult:
     """Benchmark repeated compile_reality calls."""
     compiler = RealityCompiler(config or RealityCompilerConfig(coherence_proxy=10.0))
+    await compiler.initialize()
     timings: list[float] = []
 
     for _ in range(iterations):
         start = time.perf_counter()
-        compiler.compile_reality(input_signal)
+        await compiler.compile_reality(input_signal)
         timings.append(time.perf_counter() - start)
 
     return BenchmarkResult(

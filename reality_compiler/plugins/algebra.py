@@ -58,13 +58,17 @@ class AlgebraPluginRegistry:
     def transform(self, name: str, matrix: NDArray[np.float64]) -> NDArray[np.float64]:
         plugin = self.get(name)
         if plugin is None:
-            raise KeyError(f"Unknown algebra plugin '{name}'. Available plugins: {', '.join(self.names())}")
+            raise KeyError(
+                f"Unknown algebra plugin '{name}'. Available plugins: {', '.join(self.names())}"
+            )
         return plugin.transform(matrix)
 
     def invariants(self, name: str, matrix: NDArray[np.float64]) -> dict[str, float]:
         plugin = self.get(name)
         if plugin is None:
-            raise KeyError(f"Unknown algebra plugin '{name}'. Available plugins: {', '.join(self.names())}")
+            raise KeyError(
+                f"Unknown algebra plugin '{name}'. Available plugins: {', '.join(self.names())}"
+            )
         return plugin.invariants(matrix)
 
 
@@ -79,7 +83,9 @@ class IdentityAlgebraPlugin:
     def invariants(self, matrix: NDArray[np.float64]) -> dict[str, float]:
         return {
             "frobenius_norm": float(np.linalg.norm(matrix)),
-            "spectral_radius": float(max(np.abs(np.linalg.eigvals(matrix))) if matrix.size else 0.0),
+            "spectral_radius": float(
+                max(np.abs(np.linalg.eigvals(matrix))) if matrix.size else 0.0
+            ),
             "trace": float(np.trace(matrix)),
         }
 

@@ -12,10 +12,11 @@ from datetime import UTC, datetime
 from typing import Any, Literal, cast
 from uuid import uuid4
 
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from reality_compiler.serialization import to_jsonable
-from reality_compiler.types import JSONValue, RealityAxis, JSONDict
+from reality_compiler.types import JSONValue, RealityAxis
 
 
 class CompileRequest(BaseModel):
@@ -85,7 +86,9 @@ class MetricSnapshot(BaseModel):
     name: str
     value: float
     evidence: dict[str, JSONValue] = Field(default_factory=dict)
-    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat().replace("+00:00", "Z"))
+    timestamp: str = Field(
+        default_factory=lambda: datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    )
 
 
 class TraceEvent(BaseModel):
@@ -105,7 +108,9 @@ class TraceEvent(BaseModel):
         "pipeline_failed",
         "rerun_started",
     ]
-    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat().replace("+00:00", "Z"))
+    timestamp: str = Field(
+        default_factory=lambda: datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    )
     pipeline_run_id: str
     stage_name: str | None = None
     input_signal: str | None = None
@@ -115,6 +120,7 @@ class TraceEvent(BaseModel):
 
 class BirkhoffRecovery(BaseModel):
     """Typed structure for Birkhoff renormalization results."""
+
     status: str
     recovery_method: str
     polar_residue_norm: float
@@ -123,6 +129,7 @@ class BirkhoffRecovery(BaseModel):
 
 class PrionReport(BaseModel):
     """Report on recursive prion signals (self-modifying logic attempts)."""
+
     status: str
     detected: bool
     target_axioms: list[str] = Field(default_factory=list)
@@ -131,6 +138,7 @@ class PrionReport(BaseModel):
 
 class MVVector(BaseModel):
     """Multi-Value Metric Vector from the ROE kernel."""
+
     uncertainty: float = 0.0
     stability: float = 0.0
     fusion: float = 0.0
@@ -141,18 +149,21 @@ class MVVector(BaseModel):
 
 class Evaluation(BaseModel):
     """Structured evaluation containing the MVVector and significance."""
+
     mv: MVVector = Field(default_factory=MVVector)
     sig: float = 0.0
 
 
 class TopologicalAuditReport(BaseModel):
     """Typed structure for topological audit results."""
+
     status: str
     corrections: list[str] = Field(default_factory=list)
 
 
 class RecoveryReport(BaseModel):
     """Typed structure for the recovery_audit field."""
+
     topological: TopologicalAuditReport | None = None
     birkhoff: BirkhoffRecovery | None = None
     stability_check: dict[str, JSONValue] | None = None
@@ -160,10 +171,12 @@ class RecoveryReport(BaseModel):
 
 class UIProjection(BaseModel):
     """Data structures optimized for Generative UI rendering."""
+
     torsion_tilt: float = 0.0  # Angle for UI 'twisting'
     complexity_depth: int = 0
     particle_cloud: list[dict[str, Any]] = Field(default_factory=list)
     lattice_coordinates: list[float] = Field(default_factory=list)
+
 
 class CompileResult(BaseModel):
     """
@@ -214,6 +227,8 @@ class CompileResult(BaseModel):
     status: str = ""
     is_rerun_after_glitchon: bool = False
     post_glitchon_rerun: CompileResult | None = None
+    bott_periodicity_regime: str | None = None
+    complexity_metric: float = 0.0
 
     @model_validator(mode="after")
     def ensure_summary(self) -> CompileResult:
@@ -255,13 +270,19 @@ class CompileResult(BaseModel):
 
         if glitch_report:
             main_contradiction = "Glitchon fold transition triggered."
-            recommended_next_action = "Inspect the Glitchon report and rerun with the stabilized frame."
+            recommended_next_action = (
+                "Inspect the Glitchon report and rerun with the stabilized frame."
+            )
         elif gap > 1.0:
             main_contradiction = "Reconstruction gap indicates unresolved semantic tension."
-            recommended_next_action = "Review evidence and reduce the reconstruction gap before relying on the result."
+            recommended_next_action = (
+                "Review evidence and reduce the reconstruction gap before relying on the result."
+            )
         else:
             main_contradiction = None
-            recommended_next_action = "Inspect the trace and use the recommended next action for the current intent."
+            recommended_next_action = (
+                "Inspect the trace and use the recommended next action for the current intent."
+            )
 
         confidence = _float(raw.get("Confidence_Score"))
         if confidence == 0.0:
@@ -304,7 +325,8 @@ class CompileResult(BaseModel):
             trace_id=_optional_str(raw.get("Trace_ID")) or f"trc-{uuid4().hex[:8]}",
             summary=summary,
             main_contradiction=main_contradiction,
-            uncertainty=_optional_str(raw.get("Uncertainty")) or _derive_uncertainty(gap, curvature, glitch_report),
+            uncertainty=_optional_str(raw.get("Uncertainty"))
+            or _derive_uncertainty(gap, curvature, glitch_report),
             user_facing_explanation=_optional_str(raw.get("User_Facing_Explanation"))
             or _derive_user_facing_explanation(lagrangian, gap, curvature, field_emergence),
             dashboard_card=_derive_dashboard_card(
@@ -318,16 +340,18 @@ class CompileResult(BaseModel):
             confidence_score=confidence,
             evidence=evidence,
             recommended_next_action=recommended_next_action,
-            recovery_audit=RecoveryReport(**recovery_report_raw) if recovery_report_raw else RecoveryReport(),
-            evaluation=Evaluation(**evaluation_raw) if evaluation_raw else None,
+            recovery_audit=RecoveryReport.model_validate(recovery_report_raw)
+            if recovery_report_raw
+            else RecoveryReport(),
+            evaluation=Evaluation.model_validate(evaluation_raw) if evaluation_raw else None,
             raw_result=raw,
-            prion_defense=PrionReport(**prion_raw),
+            prion_defense=PrionReport.model_validate(prion_raw),
             morse_metrics=morse_raw,
-            symplectic_energy=symplectic_raw.get("hamiltonian_energy", 0.0),
+            symplectic_energy=_float(symplectic_raw.get("hamiltonian_energy", 0.0)),
             ui_projection=UIProjection(
                 torsion_tilt=float(np.tanh(curvature / 10.0)),
-                complexity_depth=int(raw.get("Recursive_Depth_Index", 0)),
-                lattice_coordinates=[lagrangian, gap, curvature]
+                complexity_depth=int(_float(raw.get("Recursive_Depth_Index", 0))),
+                lattice_coordinates=[lagrangian, gap, curvature],
             ),
             anchor_id=_optional_str(raw.get("Anchor_ID")),
             system_signature=_optional_str(raw.get("System_Signature")),
@@ -349,6 +373,8 @@ class CompileResult(BaseModel):
             status=_optional_str(raw.get("Status")) or "Reality Compiled from Structural Fractures",
             is_rerun_after_glitchon=bool(raw.get("Is_Rerun_After_Glitchon", False)),
             post_glitchon_rerun=post_rerun,
+            bott_periodicity_regime=bott_periodicity_regime,
+            complexity_metric=complexity_metric,
         )
 
     def __iter__(self) -> Any:
@@ -365,7 +391,7 @@ class CompileResult(BaseModel):
 
     def model_dump(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         """Return a JSON-safe stable contract dump."""
-        return to_jsonable(super().model_dump(*args, **kwargs))  # type: ignore[return-value]
+        return to_jsonable(super().model_dump(*args, **kwargs))
 
     def to_legacy_dict(self) -> dict[str, Any]:
         """Return the compatibility dict used by existing tests and integrations."""
@@ -400,10 +426,14 @@ class CompileResult(BaseModel):
                 "Bott_Periodicity_Regime": self.bott_periodicity_regime,
                 "Complexity_Metric": self.complexity_metric,
                 "Evaluation": self.evaluation.model_dump() if self.evaluation else None,
-                "Prion_Defense_Report": self.prion_defense.model_dump() if self.prion_defense else None,
+                "Prion_Defense_Report": self.prion_defense.model_dump()
+                if self.prion_defense
+                else None,
                 "Routing_Target": self.routing_target,
                 "Routing_Alignment_Scores": self.routing_alignment_scores,
-                "Aeonic_Refraction": self.aeonic_refraction.model_dump() if self.aeonic_refraction else None,
+                "Aeonic_Refraction": self.aeonic_refraction.model_dump()
+                if self.aeonic_refraction
+                else None,
                 "Still_Whirl_AIRSS": self.still_whirl_airss,
                 "Still_Whirl_AIRSS_Report": self.still_whirl_airss_report,
                 "Memory_State": self.memory_state,

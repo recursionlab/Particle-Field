@@ -36,5 +36,7 @@ class BianchiDefectMonitor:
             defect_norm=norm,
             normalized_defect=normalized,
             status=status,
-            message="Bianchi torsion defect is within threshold." if status == "nominal" else "Bianchi torsion defect exceeds threshold.",
+            message="Bianchi torsion defect is within threshold."
+            if status == "nominal"
+            else "Bianchi torsion defect exceeds threshold.",
         )

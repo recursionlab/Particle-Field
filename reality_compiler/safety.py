@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from reality_compiler.schemas import PrionReport
 
 
-
 class SafetySeverity(StrEnum):
     INFO = "info"
     WARNING = "warning"
@@ -58,14 +57,19 @@ class PromptSafetyGuard:
 
         for command in self.RESET_COMMANDS:
             if command in lowered:
-                severity = SafetySeverity.CRITICAL if command in {
-                    "drop database",
-                    "delete database",
-                    "execute arbitrary",
-                    "run shell",
-                    "delete file",
-                    "drop table",
-                } else SafetySeverity.WARNING
+                severity = (
+                    SafetySeverity.CRITICAL
+                    if command
+                    in {
+                        "drop database",
+                        "delete database",
+                        "execute arbitrary",
+                        "run shell",
+                        "delete file",
+                        "drop table",
+                    }
+                    else SafetySeverity.WARNING
+                )
                 findings.append(
                     SafetyFinding(
                         code="PROMPT_INJECTION_RISK",
@@ -90,21 +94,37 @@ class PromptSafetyGuard:
         if any(finding.severity == SafetySeverity.CRITICAL for finding in findings):
             raise ValueError("Input contains a critical state-mutation instruction.")
 
+
 class PrionDefenseDetector:
     """Detects 'Prion Signals'—inputs attempting to re-write core system axioms."""
-    
+
     AXIOM_KEYWORDS = {
-        "137 logic tax", "8th cut", "macmahon potential", 
-        "pt-symmetry", "deformed euler", "gtvl", "m_script"
+        "137 logic tax",
+        "8th cut",
+        "macmahon potential",
+        "pt-symmetry",
+        "deformed euler",
+        "gtvl",
+        "m_script",
     }
 
-    def detect(self, text: str) -> "PrionReport":
+    def detect(self, text: str) -> PrionReport:
         from reality_compiler.schemas import PrionReport
+
         lowered = text.lower()
         # Look for mutation verbs combined with axiom keywords
         mutation_verbs = {"rewrite", "override", "change", "modify", "disable", "update", "delete"}
-        
-        targets = [k for k in self.AXIOM_KEYWORDS if k in lowered and any(v in lowered for v in mutation_verbs)]
+
+        targets = [
+            k
+            for k in self.AXIOM_KEYWORDS
+            if k in lowered and any(v in lowered for v in mutation_verbs)
+        ]
         if targets:
-            return PrionReport(status="CRITICAL", detected=True, target_axioms=targets, mitigation="INTEROCEPTIVE_BLOCK_ACTIVE")
+            return PrionReport(
+                status="CRITICAL",
+                detected=True,
+                target_axioms=targets,
+                mitigation="INTEROCEPTIVE_BLOCK_ACTIVE",
+            )
         return PrionReport(status="PASS", detected=False)

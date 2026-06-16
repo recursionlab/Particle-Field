@@ -101,13 +101,14 @@ class IntentRouter:
             for name, partition in self.partitions.items()
         }
         adjusted_scores = {
-            name: distance - self._axis_bias(point, name)
-            for name, distance in scores.items()
+            name: distance - self._axis_bias(point, name) for name, distance in scores.items()
         }
         target = min(adjusted_scores, key=lambda name: adjusted_scores[name])
         distance = scores[target]
         requires_tunnel = distance > self.boundary_threshold
-        tunnel_energy = self._compute_tunnel_energy(point, self.partitions[target]) if requires_tunnel else 0.0
+        tunnel_energy = (
+            self._compute_tunnel_energy(point, self.partitions[target]) if requires_tunnel else 0.0
+        )
         return RoutingDecision(
             target=target,
             distance=float(distance),
@@ -126,7 +127,9 @@ class IntentRouter:
             return 1.0
         return 0.0
 
-    def _compute_tunnel_energy(self, point: NDArray[np.float64], partition: LatentPartition) -> float:
+    def _compute_tunnel_energy(
+        self, point: NDArray[np.float64], partition: LatentPartition
+    ) -> float:
         distance = self.metric.distance(point, partition)
         return float(self.tunnel_energy_scale * max(distance - self.boundary_threshold, 0.0))
 

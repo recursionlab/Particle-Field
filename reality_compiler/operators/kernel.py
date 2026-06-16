@@ -8,7 +8,10 @@ pipeline routing with explicit structure morphisms.
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -21,6 +24,18 @@ from reality_compiler.operators.topological import (
     BirkhoffFactorization,
     G2BraidStabilizer,
 )
+
+logger = logging.getLogger("reality_compiler.operators.kernel")
+
+if TYPE_CHECKING:
+    from reality_compiler.operators.algebra import FormalOperator
+
+
+@dataclass(frozen=True)
+class LacunonStub:
+    """Metadata for Type-level stub markers."""
+
+    original_name: str
 
 
 @dataclass(frozen=True)
@@ -67,6 +82,7 @@ class AlgebraicKernel:
         self.birkhoff = BirkhoffFactorization()
         self.radon = RadonTransform(dimension=min(dimension, 4))
         self.adjoint = AdjointFunctors(dim_u=max(1, dimension // 2), dim_m=dimension)
+        self._virtual_registry: dict[str, Any] = {}
 
     def hopf_to_krein(self, op: FormalOperator) -> FormalOperator:
         """Map a Hopf operator into a Krein-compatible pseudo-Hermitian operator."""
@@ -78,13 +94,34 @@ class AlgebraicKernel:
             dimension=self.dimension,
         )
 
+    def meta_ground_infrastructure(self, class_name: str, fallback_logic: Callable) -> Any:
+        """
+        Meta-eliminates the 'Missing Class' problem.
+        If infrastructure is missing, provides a BPS-stabilized placeholder.
+        """
+        try:
+            # Attempt to resolve the real class via the implementation functor
+            import importlib
+
+            module = importlib.import_module(f"reality_compiler.operators.{class_name.lower()}")
+            return getattr(module, class_name)
+        except (ImportError, AttributeError):
+            logger.warning(
+                f"Milestone 1: Infrastructure Gap - {class_name} is missing. Injecting Lacunon Residue."
+            )
+
+            stub_class = type(class_name, (object,), {"apply": fallback_logic, "is_virtual": True})
+            return stub_class
+
     def sedenion_to_trigintaduonion(self, sedenion: Sedenion) -> Trigintaduonion:
         """Lift a 16D Sedenion into a 32D Trigintaduonion via zero-padding."""
         if self.trigintaduonions is None:
             raise ValueError("Trigintaduonion algebra is unavailable for this dimension")
         return self.trigintaduonions.lift(sedenion)
 
-    def birkhoff_renormalize(self, jacobi_scar: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    def birkhoff_renormalize(
+        self, jacobi_scar: NDArray[np.float64]
+    ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         """Renormalize a Jacobi Scar into convergent and divergent spectral parts."""
         return self.birkhoff.decompose(np.asarray(jacobi_scar, dtype=np.float64))
 
@@ -112,6 +149,12 @@ class AlgebraicKernel:
     def adjoint_precision_gap(self, op: FormalOperator) -> float:
         """Measure pseudo-Hermitian adjoint precision for an operator."""
         return float(op.commutator_norm(op.adjoint()))
+
+    def calculate_systemic_satiety(self, torsion_magnitude: float, coherence_proxy: float) -> float:
+        """Calculate systemic satiety from torsion magnitude and coherence proxy."""
+        if coherence_proxy <= 0:
+            return 0.0
+        return float(np.clip(1.0 - (torsion_magnitude / coherence_proxy), 0.0, 1.0))
 
 
 class HopfAlgebra:
@@ -176,5 +219,35 @@ class AdjointFunctors:
         self.counit = np.eye(dim_u, dtype=np.float64)
 
     def isomorphism_error(self) -> float:
-        """Return identity gap for the adjoint pair proxy."""
-        return 0.0
+        """
+        Quantifies the natural transformation gap between intent extraction (forgetting)
+        and synthesis lifting (reconstruction).
+        Gap = ||id_U - (F ∘ G)|| + ||id_M - (G ∘ F)||
+        """
+        # In the context of AGI code understanding, this measures if the
+        # 'Intent' can be perfectly recovered from the 'Syntax'.
+        unit_gap = np.linalg.norm(
+            np.eye(self.dim_u) - (self.counit @ self.unit[: self.dim_u, : self.dim_u])
+        )
+        return float(unit_gap)
+
+    def calculate_evolution_morphism(self, learning_rate: float = 0.01) -> NDArray[np.float64]:
+        """
+        Generates a correction matrix to align manifestation (M) with intent (U).
+        This represents the system 'learning' to reduce the reconstruction gap.
+        """
+        error = np.eye(self.dim_u) - (self.counit @ self.unit[: self.dim_u, : self.dim_u])
+        return error * learning_rate
+
+    def calculate_systemic_satiety(self, torsion_magnitude: float, coherence_proxy: float) -> float:
+        """
+        Measures the system's capacity to ingest new data.
+        Satiety = 1.0 - (Torsion / Coherence) - IsomorphismGap
+        Values near 1.0: Hungry/Stable.
+        Values near 0.0: Full/Tear Risk. (kernel.py)
+        """
+        torsion_pressure = torsion_magnitude / (coherence_proxy + 1e-9)  # type: ignore
+        gap = self.isomorphism_error()  # Corrected: self.adjoint.isomorphism_error() was recursive
+
+        # System is 'satiated' (full) when torsion or gap is high.
+        return float(np.clip(1.0 - (torsion_pressure + gap), 0.0, 1.0))

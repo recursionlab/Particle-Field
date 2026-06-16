@@ -85,15 +85,21 @@ class ARCMetric:
                 ]
             ),
             components={
-                "jacobi_renormalization": self._birkhoff_score_from_matrix(ctx.torsion_tensor.matrix),
+                "jacobi_renormalization": self._birkhoff_score_from_matrix(
+                    ctx.torsion_tensor.matrix
+                ),
                 "ghost_basis_completeness": self._ghost_score_from_manager(ctx.ghost_trace_manager),
-                "adjoint_isomorphism": ARCComponent("adjoint_isomorphism", 1.0, {"status": "proxy"}),
+                "adjoint_isomorphism": ARCComponent(
+                    "adjoint_isomorphism", 1.0, {"status": "proxy"}
+                ),
                 "modal_fixpoint": self._modal_score_from_result(ctx.result),
                 "phase_coherence": self._phase_score_from_kappa(ctx.kappa_update),
             },
         )
 
-    def compute_from_result(self, result: Any, feedback: ARCExternalFeedback | None = None) -> ARCScore:
+    def compute_from_result(
+        self, result: Any, feedback: ARCExternalFeedback | None = None
+    ) -> ARCScore:
         """Compute ARC from a stable CompileResult or legacy dict."""
         raw = result.raw_result if hasattr(result, "raw_result") else result
         return ARCScore(
@@ -133,7 +139,11 @@ class ARCMetric:
         routing_scores = raw.get("Routing_Alignment_Scores", {}) if isinstance(raw, dict) else {}
         if isinstance(routing_scores, dict) and routing_scores:
             mean_alignment = float(np.mean([float(v) for v in routing_scores.values()]))
-            return ARCComponent("adjoint_isomorphism", 1.0 / (1.0 + mean_alignment), {"mean_alignment": mean_alignment})
+            return ARCComponent(
+                "adjoint_isomorphism",
+                1.0 / (1.0 + mean_alignment),
+                {"mean_alignment": mean_alignment},
+            )
         return ARCComponent("adjoint_isomorphism", 0.75, {"status": "proxy"})
 
     def _modal_score_from_contract(self, result: Any) -> ARCComponent:

@@ -13,19 +13,19 @@ from dataclasses import asdict, is_dataclass
 from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from reality_compiler.types import JSONValue
 
 if TYPE_CHECKING:
-    from reality_compiler.schemas import CompileResult
+    pass
 
 
 class RealityJSONEncoder(json.JSONEncoder):
     """Custom JSON encoder for RealityCompiler types."""
-    
+
     def default(self, value: Any) -> Any:
         if type(value).__name__ == "CompileResult" and hasattr(value, "to_legacy_dict"):
             return to_jsonable(value.to_legacy_dict())
