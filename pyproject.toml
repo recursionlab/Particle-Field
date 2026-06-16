@@ -37,6 +37,7 @@ markers = [
     "integration: Cross-module tests",
     "property: Hypothesis-based tests",
     "slow: Performance tests",
+    "asyncio: async/await tests",
 ]
 norecursedirs = [
     ".venv",
@@ -67,6 +68,7 @@ exclude = [
     ".pytest_cache",
     ".ruff_cache",
     ".qodo",
+    "reality_compiler/colab_bridge.ipynb",
 ]
 
 [tool.ruff.lint]
@@ -83,12 +85,13 @@ select = [
     "N",   # pep8-naming
     "SIM", # flake8-simplify
     "RET", # flake8-return
+    "PL",  # pylint
+    "RUF", # ruff-specific
 ]
 ignore = [
     "E501",  # line too long (handled by line-length)
     "B008",  # function calls in default arguments
 ]
-per-file-ignores = { "test_*.py" = ["S101", "PT011"] }
 
 [tool.ruff.format]
 quote-style = "double"
@@ -103,6 +106,10 @@ exclude = ["archive2*", "cathedral*", "TEMPLE*", "qrft-emergency-pack*", "omega-
 [[tool.mypy.overrides]]
 module = "reality_compiler.*"
 disallow_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+strict_optional = true
 
 [[tool.mypy.overrides]]
 module = "test_reality_compiler"
