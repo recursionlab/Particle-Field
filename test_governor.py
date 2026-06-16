@@ -14,6 +14,7 @@ from reality_compiler.operators.governor import (
 )
 
 
+@pytest.mark.unit
 class TestComputeControllability:
     """Tests for compute_controllability function."""
 
@@ -61,6 +62,7 @@ class TestComputeControllability:
         assert abs(h_cryst) < 0.2  # close to zero for standard normal
 
 
+@pytest.mark.unit
 class TestDeformedEulerRecurrence:
     """Tests for deformed_euler_recurrence function."""
 
@@ -99,6 +101,7 @@ class TestDeformedEulerRecurrence:
         assert abs(result - score) < 1e-10
 
 
+@pytest.mark.property
 class TestGovernorPropertyTests:
     """Property-based tests using Hypothesis."""
 

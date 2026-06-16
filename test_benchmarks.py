@@ -15,6 +15,7 @@ from reality_compiler.benchmarks import BenchmarkResult, benchmark_compile, benc
 from reality_compiler.config import RealityCompilerConfig
 
 
+@pytest.mark.unit
 class TestPercentile:
     """Tests for _percentile helper function."""
 
@@ -53,6 +54,7 @@ class TestPercentile:
         assert result == 30.0
 
 
+@pytest.mark.unit
 class TestBenchmarkCallable:
     """Tests for benchmark_callable function."""
 
@@ -90,6 +92,7 @@ class TestBenchmarkCallable:
             benchmark_callable(0, lambda: None)
 
 
+@pytest.mark.integration
 class TestBenchmarkCompile:
     """Tests for benchmark_compile async function."""
 
@@ -176,6 +179,7 @@ class TestBenchmarkCompile:
         assert max_ratio < 100  # Very generous bound
 
 
+@pytest.mark.unit
 class TestBenchmarkResult:
     """Tests for BenchmarkResult dataclass."""
 

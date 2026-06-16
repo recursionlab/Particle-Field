@@ -11,6 +11,7 @@ from hypothesis import given, strategies as st
 from reality_compiler.operators.adjoint import AdjointMonitor, SpectralGapMonitor
 
 
+@pytest.mark.unit
 class TestAdjointMonitor:
     """Tests for AdjointMonitor class."""
 
@@ -82,6 +83,7 @@ class TestAdjointMonitor:
         assert index == 0
 
 
+@pytest.mark.unit
 class TestSpectralGapMonitor:
     """Tests for SpectralGapMonitor class."""
 
@@ -122,6 +124,7 @@ class TestSpectralGapMonitor:
         assert result["condition_number"] > 1e6
 
 
+@pytest.mark.property
 class TestAdjointMonitorPropertyTests:
     """Property-based tests using Hypothesis."""
 
