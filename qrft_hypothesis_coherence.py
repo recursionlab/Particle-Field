@@ -5,11 +5,13 @@ Shows how different explanations compete in phase space
 """
 
 import numpy as np
+import sys
+from pathlib import Path
 
-from qrft_phase_field import (
-    PhaseState,
-    QRFTPhaseFieldEngine,
-)
+# Ensure package discovery from research/
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+
+from research.qrft_phase_field import PhaseState, QRFTPhaseFieldEngine
 from reality_compiler.serialization import save_json
 
 # Transcript with explicit hypothesis mentions
@@ -179,4 +181,3 @@ results = {
 }
 
 save_json("qrft_hypothesis_coherence.json", results, indent=2)
-

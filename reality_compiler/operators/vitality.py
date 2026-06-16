@@ -7,12 +7,14 @@ the system operates at the Edge of Chaos, balancing state-range exploration
 with integrative computation.
 """
 
+from __future__ import annotations
+
 import logging
 import typing
 from dataclasses import dataclass
 
 import numpy as np
-import psutil
+import psutil  # type: ignore[import-untyped]
 
 if typing.TYPE_CHECKING:
     from reality_compiler.config import RealityCompilerConfig
@@ -118,7 +120,7 @@ class VitalityMonitor:
         # Governor bias with drift
         (phi_bias * j_fluid) / (theta_bias * h_cryst + 1e-9) * drift
 
-        # Update state
+        # Update state # type: ignore
         self.state.j_fluid = j_fluid
         self.state.h_cryst = h_cryst
         self.state.phi_criticality = phi_bias

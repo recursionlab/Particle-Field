@@ -1,31 +1,32 @@
 import numpy as np
 from typing import Tuple, Dict, Optional, Any
-
+from reality_compiler.types import FieldArray
+from reality_compiler.operators.algebra import TrialityAutomorphism # Import TrialityAutomorphism
 class SedenionStateMapper:
     """
-    Maps the semantic field to a 16-dimensional space (Sedenions).
+    Maps the semantic field to a higher-dimensional Cayley-Dickson space (16D or 32D).
     Detects 'Zero-Divisor' contradictions where meanings annihilate each other.
     """
-    def __init__(self, use_tensor_contraction: bool = True, triality_op: Optional[Any] = None):
-        self.dim = 16
+    def __init__(self, dimension: int = 16, use_tensor_contraction: bool = True, triality_op: Optional[Any] = None):
+        self.dim = dimension
         self.use_tensor_contraction = use_tensor_contraction
         self.triality_op = triality_op
 
-    def map_to_sedenions(self, field: np.ndarray) -> np.ndarray:
-        """Project field into 16-dimensional basis."""
+    def map_to_algebra(self, field: FieldArray) -> FieldArray:
+        """Project field into the active Cayley-Dickson basis."""
         if field is None or field.size == 0:
             return np.zeros(self.dim)
         
         indices = np.arange(field.size) % self.dim
-        sedenion_vec = np.array([
+        algebra_vec = np.array([
             np.mean(field[indices == i]) if np.any(indices == i) else 0.0 
             for i in range(self.dim)
         ])
 
-        if self.triality_op:
-            sedenion_vec = self.triality_op.apply(sedenion_vec)
+        if self.triality_op and self.dim == 16:
+            algebra_vec = self.triality_op.apply(algebra_vec)
 
-        return sedenion_vec
+        return algebra_vec
 
     def detect_zero_divisors(self, sedenion_vec: np.ndarray) -> float:
         """
@@ -36,9 +37,11 @@ class SedenionStateMapper:
             return 0.0
             
         if self.use_tensor_contraction:
-            # Trilinear form contraction representing the failure of associativity
-            # Measure the 'annihilation density' via outer product norm
-            return float(np.var(sedenion_vec) * np.linalg.norm(np.outer(sedenion_vec, sedenion_vec)))
+            # Measure the 'Jacobi Scar' via higher-order contraction.
+            # Zero-divisors in CD algebras S_n (n>=4) inhabit a specific singular manifold.
+            outer = np.outer(sedenion_vec, sedenion_vec)
+            scar_intensity = np.linalg.norm(outer - np.diag(np.diag(outer)))
+            return float(np.var(sedenion_vec) * scar_intensity)
             
         return float(np.var(sedenion_vec) / (np.abs(np.mean(sedenion_vec)) + 1e-6))
 
@@ -54,7 +57,7 @@ class CliffordLayer:
         self.spectral_dimension = 0.5  # ds = 1/2 Ground State
         # The rotor encodes the scaling and rotation in the GA space
         self.rotor = np.random.randn(dim, dim)
-        self.torsion_spine = []
+        self.torsion_spine: list[np.ndarray] = []
 
     def _calculate_associator_norm(self, x: np.ndarray, x_prime: np.ndarray) -> float:
         """

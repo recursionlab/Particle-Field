@@ -1,0 +1,8 @@
+{
+  "name": "Metastructural Artificer Portal",
+  "description": "Functional integration of the Recursive Ontology Engine (ROE) and Gemini Studio for high-dimensional semantic compilation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

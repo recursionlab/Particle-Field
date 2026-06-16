@@ -1,0 +1,13 @@
+# =============================================================
+# Recursive Ontology Engine (ROE) - Optimal Meta-Parameters
+# Generated automatically via SQLite reality-traces optimizer
+# Timestamp: 2026-06-15 12:49:30 UTC
+# =============================================================
+
+clifford_scaling: 0.137
+stabilizer_frequency: 25.0
+lagrangian_tax_factor: 0.0137
+
+# Core status metrics:
+spectral_rigidity_target: 0.5000
+stabilizer_mode: G2_BRAID

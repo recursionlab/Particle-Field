@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metastructural Artificer Portal — ROE & Gemini Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@100;200;300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <style>
+    /* Base typography alignments */
+    body {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    h1, h2, h3, h4 {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    /* Custom scanline overlay for atmospheric technical aesthetics */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 30%, rgba(20, 24, 33, 0) 0%, rgba(10, 12, 16, 0.4) 100%),
+                  linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                  linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      background-size: 100% 100%, 100% 4px, 6px 100%;
+      z-index: 50;
+      opacity: 0.85;
+    }
+    /* Custom scrollbar alignment */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.3);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(45, 212, 191, 0.3);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(45, 212, 191, 0.6);
+    }
+  </style>
+</head>
+<body id="app-root" class="bg-slate-950 text-slate-100 min-h-screen overflow-x-hidden selection:bg-teal-500/30 selection:text-teal-200 p-3 sm:p-5 relative flex flex-col justify-between">
+  <!-- Scanline filter overlay -->
+  <div class="scanlines"></div>
+
+  <!-- Header Section -->
+  <header id="main-header" class="border border-slate-800 bg-slate-900/60 backdrop-blur-md rounded-xl p-4 mb-4 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 relative overflow-hidden z-10">
+    <div class="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-teal-500/50 via-indigo-500/50 to-slate-500/20"></div>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full xl:w-auto">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-teal-400 animate-pulse" id="system-beacon"></span>
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+            METASTRUCTURAL ARTIFICER PORTAL <span class="text-xs bg-teal-500/10 border border-teal-500/20 text-teal-400 px-2 py-0.5 rounded-full font-mono font-normal">ROE ENGINE J-FUNCTOR</span>
+          </h1>
+        </div>
+        <p class="text-xs text-slate-400 mt-1 uppercase tracking-wide max-w-3xl">
+          High-Dimensional Neural Feature Cloud to Low-Dimensional Holographic Boundary Transitional Topology
+        </p>
+      </div>
+      <button id="toggle-sidebar-btn" class="sm:ml-4 text-xs bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-400 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all uppercase font-mono tracking-wider cursor-pointer shadow-sm shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-450 animate-pulse" id="sidebar-status-dot"></span>
+        <span>Toggle Adv Sidebar</span>
+      </button>
+    </div>
+    
+    <!-- Dynamic State Metrics -->
+    <div id="telemetry-bar" class="grid grid-cols-2 md:grid-cols-5 gap-3 bg-slate-950/80 p-3 rounded-lg border border-slate-800/80 text-[10px] sm:text-xs w-full xl:w-auto">
+      <div class="border-r border-slate-800/80 pr-3 cursor-help transition-all hover:bg-slate-900/45 p-1 rounded" data-tooltip="<b class='text-teal-400 font-bold block mb-1'>METABOLIC COST CALCULATION</b>Metabolic Cost = sum(Fields_Length) * 0.0137 mΨ.<br>Penalizes high-dimensional expansion using 137 logic tax bounds.">
+        <span class="text-slate-500 block uppercase">137 tax metabolic cost:</span>
+        <span class="font-bold text-teal-400 animate-pulse" id="metabolic-cost-tracker">0.00000 mΨ</span>
+      </div>
+      <div class="border-r border-slate-800/80 pr-3 pl-1 md:pl-0 cursor-help transition-all hover:bg-slate-900/45 p-1 rounded" data-tooltip="<b class='text-indigo-400 font-bold block mb-1'>LACUNON DENSITY LOGIC</b>Density ρ_L = 0.1 + (ChartLastValue * 0.005) ρ_L.<br>Tracks informational voids in latent feature spaces. High levels trigger obstruction alerts.">
+        <span class="text-slate-500 block uppercase">lacunon density:</span>
+        <span class="font-bold text-indigo-400 animate-pulse" id="lacunon-density-metric">0.1378 ρ_L</span>
+      </div>
+      <div class="border-r border-slate-800/80 pr-3 pl-1 md:pl-0 cursor-help transition-all hover:bg-slate-900/45 p-1 rounded" data-tooltip="<b class='text-amber-500 font-bold block mb-1'>SPECTRAL RIGIDITY d_s</b>Rigidity d_s = 0.5 + (NodeAggregate % 100) * 0.00001.<br>Measures coordinate stiffness under Clifford-G2 operators. Standard lock is 1/2.">
+        <span class="text-slate-500 block uppercase">spectral rigidity:</span>
+        <span class="font-bold text-amber-500" id="torsion-memory-state">d_s = 1/2</span>
+      </div>
+      <div class="border-r border-slate-800/80 pr-3 pl-1 md:pl-0 cursor-help transition-all hover:bg-slate-900/45 p-1 rounded" data-tooltip="<b class='text-rose-400 font-bold block mb-1'>COMPILATION LATENCY PROFILE</b>Latency = Performance_Now() - Execution_Start.<br>Real-time profile of the registered dual-pass functional resolver in-flight timing.">
+        <span class="text-slate-500 block uppercase">compilation latency:</span>
+        <span class="font-bold text-rose-400 animate-pulse" id="compilation-latency-tracker">0.00 ms</span>
+      </div>
+      <div class="pl-1 md:pl-0 cursor-help transition-all hover:bg-slate-900/45 p-1 rounded col-span-2 md:col-span-1" data-tooltip="<b class='text-white font-bold block mb-1'>SYSTEM TIME kristal-Z</b>Active coordinate marker synced in UTC format to catalog persistent SQLite operations.">
+        <span class="text-slate-500 block uppercase">clock (utc):</span>
+        <span class="font-bold text-white tracking-widest block" id="clock-utc">12:28:50</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Unified Workspace Workbench (VS Code Style) -->
+  <div id="workspace-workbench-bar" class="border border-slate-800 bg-slate-900/40 backdrop-blur-md rounded-xl p-3 mb-4 flex flex-wrap items-center justify-between gap-3 text-[10px] uppercase font-mono z-25 relative shadow-lg">
+    <div class="flex items-center gap-2 text-slate-400">
+      <span class="text-teal-400 font-bold flex items-center gap-1.5 animate-pulse">🛠️ WORKSPACE WORKBENCH:</span>
+      <span class="hidden sm:inline">Click "FLOAT" to undock frames. Drag handles "✥" to resize screen partitions.</span>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <button id="workbench-reset-btn" class="bg-slate-950 border border-slate-800 hover:border-teal-500 hover:text-teal-300 px-3 py-1.5 rounded-lg text-slate-300 transition-all cursor-pointer font-bold tracking-wider">
+        🔄 Reset Layout
+      </button>
+      <button id="workbench-float-all-btn" class="bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-850 px-2.5 py-1.5 rounded-lg text-indigo-400 font-bold tracking-wider transition-all cursor-pointer">
+        ⧉ Detach All
+      </button>
+      <button id="workbench-dock-all-btn" class="bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-850 px-2.5 py-1.5 rounded-lg text-emerald-400 font-bold tracking-wider transition-all cursor-pointer">
+        ⎋ Snap Dock All
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Dashboard Grid Layout -->
+  <main id="portal-grid" class="grid grid-cols-1 lg:grid-cols-[var(--left-width,25%)_10px_var(--center-width,42%)_10px_var(--right-width,33%)] gap-y-4 gap-x-0 flex-grow z-10 relative" style="--left-width: 25%; --center-width: 42%; --right-width: 33%;">
+    
+    <!-- COLUMN 1: LEFT COMPONENT (DMN Cycling Loop & GTVL Python Sandbox) -->
+    <section id="column-left" class="flex flex-col gap-4 pr-1.5 min-w-0 transition-all">
+      
+      <!-- DMN-CYCLING COMPONENT -->
+      <div id="dmn-cycling-card" class="bg-slate-900/40 border border-slate-800 rounded-xl p-4 flex flex-col gap-3 backdrop-blur-sm relative overflow-hidden transition-all duration-300 hover:border-indigo-500/40">
+        <div class="absolute top-0 right-0 p-1 text-[8px] text-slate-600 bg-slate-950 rounded-bl-lg font-mono">DMN-SWEEP</div>
+        <div class="flex justify-between items-center border-b border-slate-800 pb-2 card-header-row">
+          <h3 class="text-sm font-semibold tracking-wide text-indigo-300 uppercase flex items-center gap-1.5 handle cursor-grab active:cursor-grabbing" title="Drag to relocate screen">
+            <span class="text-slate-500 text-[11px] select-none">⠿</span>
+            <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17m0 0V4m0 4h4m-4 4h.01M5 20h.01M19 20h.01M12 20h.01M8 20h.01M15 20h.01"></path>
+            </svg>
+            DMN-Cycling
+            <span class="group relative cursor-help inline-block">
+              <span class="text-[8px] text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.5 rounded hover:bg-indigo-500/20 transition-all font-mono font-bold">INFO</span>
+              <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-60 bg-slate-950/95 border border-indigo-500/40 text-[10px] text-slate-300 rounded-lg p-2.5 shadow-2xl opacity-0 scale-95 origin-bottom transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-hover:scale-100 z-50 normal-case font-normal leading-relaxed select-text">
+                Consolidates dormant residual <b class="text-indigo-400">TorsionRegistry</b> signals into autopoietic self-correction theorems while idle. Includes real-time progress tracing.
+              </span>
+            </span>
+          </h3>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <!-- Collapse operations -->
+            <button class="collapse-panel-btn text-[8px] text-slate-450 hover:text-slate-200 focus:outline-none bg-slate-950/30 border border-slate-850 px-1 py-0.5 rounded cursor-pointer font-mono font-bold uppercase" data-target="dmn-cycling-card">
+              ▼ Collapse
+            </button>
+            <!-- Floater operations -->
+            <button class="undock-panel-btn text-[8px] text-indigo-400 hover:text-indigo-300 hover:border-indigo-400 focus:outline-none bg-indigo-950/40 border border-indigo-900 px-1 py-0.5 rounded cursor-pointer font-mono font-bold" data-target="dmn-cycling-card">
+              ⧉ FLOAT
+            </button>
+            <div class="flex items-center gap-1.5 bg-slate-950 p-1 px-1.5 rounded-full border border-slate-805">
+              <input type="checkbox" id="dmn-toggle" class="cursor-pointer accent-indigo-500 w-2.5 h-2.5">
+              <label for="dmn-toggle" class="text-[8px] cursor-pointer text-slate-450 select-none uppercase font-bold" id="dmn-status-badge">STANDBY</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic cycling progress -->
+        <div class="bg-slate-950 border border-slate-850 p-2 rounded-md">
+          <div class="flex justify-between items-center text-[9px] text-slate-500 mb-1">
+            <span>COHERENCE SWEEP FREQUENCY</span>
+            <span id="dmn-progress-pct">0%</span>
+          </div>
+          <div class="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
+            <div id="dmn-progress-bar" class="bg-gradient-to-r from-purple-500 to-indigo-400 h-full w-0 transition-all duration-300"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <span class="text-[9px] text-indigo-400 uppercase font-bold">Meta-Reflection Report:</span>
+          <div id="reflection-report-output" class="bg-slate-950/90 text-[10px] text-slate-300 font-mono p-3 rounded-lg border border-slate-850 h-32 overflow-y-auto leading-relaxed select-text shadow-inner">
+            [DMN Status: Standby]<br>
+            Activate autopoietic tracking switch above to begin periodic thermodynamic field consolidation cycles...
+          </div>
+          <button id="copy-report-btn" class="w-full mt-1 bg-slate-800/80 hover:bg-slate-700 text-slate-300 font-semibold py-1 rounded border border-slate-700 text-[10px] uppercase transition-colors">
+            Copy reflection block
+          </button>
+        </div>
+      </div>
+
+      <!-- SPLITTER: BETWEEN DMN & GTVL -->
+      <div id="left-cards-splitter-1" class="h-1.5 cursor-row-resize hover:bg-teal-500/30 bg-slate-950/10 flex items-center justify-center relative select-none custom-splitter-line z-10" title="Drag to resize cards vertically"></div>
+
+      <!-- GEOMETRIC TENSOR VECTOR LANGUAGE (GTVL) SANDBOX -->
+      <div id="gtvl-sandbox-card" class="bg-slate-900/40 border border-slate-800 rounded-xl p-4 flex flex-col gap-3 backdrop-blur-sm relative overflow-hidden transition-all duration-300 hover:border-emerald-500/40">
+        <div class="absolute top-0 right-0 p-1 text-[8px] text-slate-600 bg-slate-950 rounded-bl-lg font-mono">QAT_SANDBOX</div>
+        <div class="flex justify-between items-center border-b border-slate-800 pb-2 card-header-row">
+          <h3 class="text-sm font-semibold tracking-wide text-emerald-300 uppercase flex items-center gap-1.5 handle cursor-grab active:cursor-grabbing" title="Drag to relocate screen">
+            <span class="text-slate-500 text-[11px] select-none">⠿</span>
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+            </svg>
+            GTVL Sandbox
+            <span class="group relative cursor-help inline-block">
+              <span class="text-[8px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded hover:bg-emerald-500/20 transition-all font-mono font-bold">INFO</span>
+              <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-60 bg-slate-950/95 border border-emerald-500/40 text-[10px] text-slate-300 rounded-lg p-2.5 shadow-2xl opacity-0 scale-95 origin-bottom transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-hover:scale-100 z-50 normal-case font-normal leading-relaxed select-text">
+                Write and run experimental scripts directly in the <b class="text-emerald-400">Clifford 64D Tensor Scalar Sandbox</b> to observe horizon collapses.
+              </span>
+            </span>
+          </h3>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button class="collapse-panel-btn text-[8px] text-slate-450 hover:text-slate-200 focus:outline-none bg-slate-950/30 border border-slate-850 px-1 py-0.5 rounded cursor-pointer font-mono font-bold uppercase" data-target="gtvl-sandbox-card">
+              ▼ Collapse
+            </button>
+            <button class="undock-panel-btn text-[8.5px] text-emerald-400 hover:text-emerald-350 hover:border-emerald-400 focus:outline-none bg-emerald-950/40 border border-emerald-900 px-1.5 py-0.5 rounded cursor-pointer font-mono font-bold flex items-center gap-1" data-target="gtvl-sandbox-card">
+              ⧉ FLOAT
+            </button>
+          </div>
+        </div>
+
+        <!-- Code Area -->
+        <div class="flex flex-col gap-1 relative">
+          <span class="text-[9px] text-emerald-500 uppercase font-semibold">Active GTVL Code:</span>
+          <div class="relative w-full h-[120px] overflow-hidden bg-slate-950 rounded-lg border border-slate-800 focus-within:border-emerald-500/50">
+            <!-- Sibling Highlight Pre overlay -->
+            <pre id="gtvl-highlight-overlay" class="absolute inset-0 pointer-events-none whitespace-pre break-all select-none font-mono text-[10px] p-2.5 leading-relaxed text-slate-500 overflow-y-auto bg-transparent z-0 m-0 border-0"></pre>
+            <textarea id="gtvl-code-input" class="absolute inset-0 w-full h-full text-[10px] font-mono text-transparent caret-emerald-400 p-2.5 leading-relaxed select-text bg-transparent z-10 focus:outline-none resize-none m-0 border-0 overflow-y-auto">ALIGN_MANIFOLD {
+  dimension: 64D;
+  scaling: CLIFFORD(0.137);
+  stabilizer: G2_BRAID;
+}
+
+EVALUATE_LAGRANGIAN {
+  fields: ["NeuralFeatureCloud", "HolographicBoundary"];
+  torsion_tax: 1.37e-2;
+}
+
+PERMUTATE_SINGULARITY {
+  singularity: EP_COHOMOLOGY;
+  threshold: d_s_rigid(1/2);
+}</textarea>
+          </div>
+        </div>
+
+        <button id="run-gtvl-btn" class="w-full bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 font-semibold py-1 rounded text-[10px] uppercase tracking-wider transition-colors">
+          Redline GTVL Engine
+        </button>
+
+        <!-- Sandbox response console logs -->
+        <div class="flex flex-col gap-1 mt-1">
+          <span class="text-[9px] text-slate-505 uppercase">Interactive Output Log:</span>
+          <pre id="gtvl-logs" class="bg-slate-950/90 text-slate-400 p-2 rounded border border-slate-850 h-24 text-[9px] overflow-y-auto leading-normal shadow-inner whitespace-pre-wrap select-text">[GTVL Substrate: Ready]
+ awaiting scale-stabilizer execution trigger...</pre>
+        </div>
+      </div>
+
+      <!-- SPLITTER: BETWEEN GTVL & GOOGLE DRIVE WORKSPACE SYNCER -->
+      <div id="left-cards-splitter-2" class="h-1.5 cursor-row-resize hover:bg-teal-500/30 bg-slate-950/10 flex items-center justify-center relative select-none custom-splitter-line z-10" title="Drag to resize cards vertically"></div>
+
+      <!-- GOOGLE DRIVE & GITHUB ASSIMILATION COMPONENT -->
+      <div id="google-drive-card" class="bg-slate-900/40 border border-slate-800 rounded-xl p-4 flex flex-col gap-3 backdrop-blur-sm relative overflow-hidden transition-all duration-300 hover:border-teal-500/40 flex-grow">
+        <div class="absolute top-0 right-0 p-1 text-[8px] text-slate-600 bg-slate-950 rounded-bl-lg font-mono">WORKSPACE_SYNC</div>
+        <div class="flex justify-between items-center border-b border-slate-800 pb-2 card-header-row">
+          <h3 class="text-sm font-semibold tracking-wide text-teal-300 uppercase flex items-center gap-1.5 handle cursor-grab active:cursor-grabbing" title="Drag to relocate screen">
+            <span class="text-slate-500 text-[11px] select-none">⠿</span>
+            <svg class="w-4 h-4 text-teal-400 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+            </svg>
+            Workspace Syncer
+          </h3>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button class="collapse-panel-btn text-[8px] text-slate-450 hover:text-slate-200 focus:outline-none bg-slate-950/30 border border-slate-850 px-1 py-0.5 rounded cursor-pointer font-mono font-bold uppercase" data-target="google-drive-card">
+              ▼ Collapse
+            </button>
+            <button class="undock-panel-btn text-[8px] text-teal-300 hover:text-teal-200 focus:outline-none bg-teal-950/40 border border-teal-900 px-1.5 py-0.5 rounded cursor-pointer font-mono font-bold" data-target="google-drive-card">
+              ⧉ FLOAT
+            </button>
+          </div>
+        </div>
+        
+        <!-- Integration Tab Buttons -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-850">
+          <button id="gdrive-tab-btn" class="text-[8.5px] py-1 bg-slate-900 border border-slate-800 text-teal-300 font-bold font-mono rounded cursor-pointer uppercase transition-all tracking-wider text-center flex justify-center items-center gap-1">
+            📁 Google Drive
+          </button>
+          <button id="github-tab-btn" class="text-[8.5px] py-1 bg-slate-950 text-slate-500 font-bold font-mono rounded cursor-pointer uppercase transition-all tracking-wider text-center flex justify-center items-center gap-1">
+            🐙 GitHub Repo
+          </button>
+        </div>
+
+        <!-- Google Drive Interface Content -->
+        <div id="gdrive-content-pane" class="flex flex-col gap-2">
+          <div class="text-[9.5px] text-slate-400 font-normal leading-relaxed">
+            Connect your Google Drive to pull documents, markdown, or notes dynamically into active semantic structures.
+          </div>
+
+          <!-- Sign In Button Container -->
+          <div id="gdrive-auth-boundary" class="flex flex-col items-center justify-center py-4 bg-slate-950/50 rounded-lg border border-slate-850 gap-2">
+            <button id="google-signin-btn" class="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-950 font-semibold py-1.5 px-3 rounded shadow transition-all cursor-pointer flex items-center justify-center gap-1.5">
+              <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" class="w-3.5 h-3.5">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+              </svg>
+              <span>🔑 Authorize Google Drive</span>
+            </button>
+            <span class="text-[8px] text-slate-550">Secure authorization for read-only access</span>
+          </div>
+
+          <!-- Loaded Drive Files Browser -->
+          <div id="gdrive-files-browser" class="hidden flex flex-col gap-1.5">
+            <div class="flex justify-between items-center text-[8.5px] text-slate-400">
+              <span class="font-bold">RECENT RESIDUAL DOCUMENTS:</span>
+              <button id="gdrive-refresh-btn" class="text-teal-400 hover:underline">♻ REFRESH</button>
+            </div>
+            <div class="max-h-24 overflow-y-auto border border-slate-850 rounded bg-slate-950 p-1">
+              <ul id="gdrive-files-list" class="divide-y divide-slate-900 text-[9px] font-mono">
+                <li class="p-1 text-slate-500 italic text-center">Loading files from workspace boundary...</li>
+              </ul>
+            </div>
+            <button id="gdrive-assimilate-btn" class="w-full bg-teal-950 hover:bg-teal-900 border border-teal-800 text-teal-300 font-bold py-1 rounded text-[9px] uppercase transition-colors">
+              📥 Download & Assimilate Note
+            </button>
+          </div>
+        </div>
+
+        <!-- GitHub Ingestion Interface Content -->
+        <div id="github-content-pane" class="hidden flex flex-col gap-2">
+          <div class="text-[9.5px] text-slate-400 font-normal leading-relaxed">
+            Aperture for importing structural metadata directly from active software repositories.
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <span class="text-[8px] text-slate-500 font-mono uppercase">Repository Owner / Name:</span>
+            <input type="text" id="github-repo-path" class="w-full bg-slate-950 text-[10px] font-mono text-emerald-400 p-1.5 rounded border border-slate-800 focus:outline-none focus:border-emerald-500" value="google/genai-js" placeholder="e.g. sub-framework/CHIMERA" />
+          </div>
+          <button id="github-repo-assimilate-btn" class="w-full bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 font-bold py-1 rounded text-[10px] uppercase transition-all tracking-wider">
+            🚀 Assimilate Code Items
+          </button>
+          <div id="github-assimilated-status" class="bg-slate-950 border border-slate-850 rounded p-1.5 text-[8.5px] font-mono leading-relaxed text-slate-500 max-h-16 overflow-y-auto">
+            // No repositories active
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- COLUMN SPLITTER 1 (VS CODE RESIZER) -->
+    <div id="col-splitter-left" class="hidden lg:flex w-2.5 cursor-col-resize hover:bg-teal-500/40 border-l border-r border-slate-900 bg-slate-950/20 active:bg-teal-500/60 transition-all self-stretch z-30 select-none items-center justify-center relative group shadow-inner" title="Drag to resize Columns 1 & 2">
+      <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[2px] bg-slate-800 group-hover:bg-teal-400 group-active:bg-teal-300 transition-colors"></div>
+    </div>
+
+    <!-- COLUMN 2: CENTER COMPONENT (Primary ARC Engine / Function Calling Workspace) -->
+    <section id="column-center" class="flex flex-col gap-4 px-1.5 min-w-0 transition-all">
+      
+      <!-- PRIMARY ARC SYSTEM CONFIGS -->
+      <div id="arc-integration-card" class="bg-slate-900/60 border-2 border-slate-800 rounded-xl p-5 flex flex-col gap-4 relative overflow-hidden shadow-2xl flex-grow">
+        <div class="absolute top-0 right-0 bg-teal-500/10 border-l border-b border-slate-800 px-3 py-1 text-[9px] text-teal-400 font-mono tracking-wider">
+          PRIMARY INTEGRATION BOUNDARY
+        </div>
+        
+        <div class="border-b border-slate-800 pb-3 flex justify-between items-center card-header-row">
+          <div class="handle cursor-grab active:cursor-grabbing flex items-center gap-1.5" title="Drag to relocate screen">
+            <span class="text-slate-500 text-[12px] select-none">⠿</span>
+            <h2 class="text-base font-bold text-white tracking-wide uppercase flex items-center gap-1.5">
+              <span class="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-teal-400/40 font-normal"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-400"></span>
+              8th Cut &mdash; ARC Integration Engine
+              <span class="group relative cursor-help inline-block">
+                <span class="text-[8px] text-teal-400 bg-teal-500/10 border border-teal-500/20 px-1.5 py-0.5 rounded hover:bg-teal-500/20 transition-all font-mono font-bold">INFO</span>
+                <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 bg-slate-950/95 border border-teal-500/40 text-[10px] text-slate-300 rounded-lg p-2.5 shadow-2xl opacity-0 scale-95 origin-bottom transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-hover:scale-100 z-50 normal-case font-normal leading-relaxed select-text">
+                  Submit contradictory seeds or high-dimensional questions to invoke registered topological tools.
+                </span>
+              </span>
+            </h2>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button class="collapse-panel-btn text-[8px] text-slate-450 hover:text-slate-200 focus:outline-none bg-slate-950/30 border border-slate-850 px-1 py-0.5 rounded cursor-pointer font-mono font-bold uppercase" data-target="arc-integration-card">
+              ▼ Collapse
+            </button>
+            <button class="undock-panel-btn text-[8.5px] text-teal-400 hover:text-teal-350 hover:border-teal-400 focus:outline-none bg-teal-950/40 border border-teal-900 px-1.5 py-0.5 rounded cursor-pointer font-mono font-bold flex items-center gap-1 shrink-0" data-target="arc-integration-card">
+              ⧉ FLOAT
+            </button>
+          </div>
+        </div>
+
+        <!-- Warning block regarding API Key, converted to a sleek compact status indicator with rich tooltip descriptor -->
+        <div id="api-key-warning" class="bg-sky-950/20 border border-sky-900/50 p-2 rounded-lg text-[10px] text-sky-400 flex items-center justify-between gap-2 leading-relaxed">
+          <div class="flex items-center gap-1.5 select-none text-[8.5px] uppercase tracking-wide">
+            <span class="relative flex h-2 w-2 shrink-0">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-60"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-sky-400"></span>
+            </span>
+            <span>Quantum Substrate State:</span>
+            <span class="font-bold text-sky-300">EMULATED QUANTUM ACTIVE</span>
+          </div>
+          <span class="group relative cursor-help inline-block">
+            <span class="text-[8px] text-sky-300 bg-sky-500/10 border border-sky-500/30 px-1.5 py-0.5 rounded hover:bg-sky-500/20 transition-all font-mono font-bold uppercase tracking-wider">BEACON DETAILS</span>
+            <span class="pointer-events-none absolute bottom-full right-0 mb-2 w-72 bg-slate-950 border border-sky-500/40 text-[10px] text-slate-300 rounded-lg p-3 shadow-2xl opacity-0 scale-95 origin-bottom-right transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-hover:scale-100 z-50 normal-case font-normal leading-relaxed">
+              <span class="text-sky-400 font-bold block mb-1 uppercase tracking-wider">🛰️ SYSTEM BEACON</span>
+              Emulated Quantum Inference active by default. If your <span class="bg-sky-500/15 border border-sky-500/30 px-1.5 py-0.2 rounded font-mono font-bold text-[9px]">GEMINI_API_KEY</span> is active in the **Secrets/Environment** manager, the agent will fire real-time neural tool queries directly.
+            </span>
+          </span>
+        </div>
+
+        <!-- Prompt parameters control bar -->
+        <div class="grid grid-cols-2 gap-3 bg-slate-950/60 p-3 rounded-lg border border-slate-850/80 text-[11px]">
+          <div class="flex flex-col gap-1.5">
+            <label for="model-selector" class="text-slate-400 uppercase font-semibold text-[9px]">Model Workspace Alias:</label>
+            <select id="model-selector" class="w-full bg-slate-900 border border-slate-750 text-slate-200 rounded p-1.5 focus:outline-none focus:border-teal-500">
+              <option value="gemini-3.5-flash">gemini-3.5-flash (Standard)</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Ultra-Lite)</option>
+              <option value="gemini-emu-local">Local Emulated ROE Compiler (Local)</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <span class="text-slate-400 uppercase font-semibold text-[9px]">Registered Operative Tools:</span>
+            <div class="flex items-center gap-2 mt-1 flex-wrap">
+              <span class="bg-indigo-950 border border-indigo-800 text-indigo-300 px-2 py-0.5 rounded text-[9px] cursor-help" data-tooltip="<b class='text-indigo-455 block mb-1'>compute_lagrangian(fields: string[], targetDimension: number)</b>Calculates active cognitive fields in the manifold, returning metabolic overhead cost.">compute_lagrangian</span>
+              <span class="bg-purple-950 border border-purple-800 text-purple-300 px-2 py-0.5 rounded text-[9px] cursor-help" data-tooltip="<b class='text-purple-455 block mb-1'>H1_COHOMOLOGY_CHECK(latticeNodes: number[])</b>Checks the primary cohomology group of neural lattice points. Evaluates structural boundaries.">H1_COHOMOLOGY_CHECK</span>
+              <span id="tool-tag-analyze-field" class="bg-slate-905 border border-slate-800 text-slate-400 px-2 py-0.5 rounded text-[9px] flex items-center gap-1.5 transition-all duration-300 cursor-help" data-tooltip="<b class='text-amber-500 block mb-1'>analyze_semantic_field(fieldId: string)</b>Processes localized semantic fields on the 64D manifold.">
+                <span id="tool-status-dot-analyze-field" class="w-1.5 h-1.5 rounded-full bg-slate-600 transition-colors duration-300"></span>
+                analyze_semantic_field
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prompt input block -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex justify-between items-center text-[10px]">
+            <label for="prompt-input" class="text-slate-350 uppercase font-bold text-xs flex items-center gap-1.5 cursor-help" data-tooltip="<b class='text-teal-400 block mb-1'>PROMPT FORMAT COUPLING</b>Supports GTVL expressions or natural language.">
+              Contradiction Prompt Seed
+              <span class="text-[8px] text-teal-400 bg-teal-500/10 border border-teal-500/20 px-1.5 py-0.5 rounded font-mono">INFO</span>
+            </label>
+          </div>
+          <textarea id="prompt-input" rows="3" class="w-full bg-slate-950 text-xs font-mono text-slate-200 p-3 rounded-lg border border-slate-800 focus:outline-none focus:border-teal-500/60 leading-relaxed shadow-inner select-text" placeholder="Explain the paradox..." data-tooltip="🧬 Waiting for input to analyze GTVL syntactic alignment...">Explain the paradox when computing the kinetic Lagrangian over a non-Hermitian 16D neural lattice when G2 Braid Stabilizers trigger H1 Cohomology violations. Execute topological piercing to verify Spectral Rigidity bounds.</textarea>
+        </div>
+
+        <!-- Run button trigger -->
+        <button id="execute-arc-btn" class="w-full bg-gradient-to-r from-teal-500 to-indigo-600 hover:from-teal-400 hover:to-indigo-500 text-slate-950 font-bold py-2 rounded-lg text-xs uppercase tracking-widest transition-all shadow-lg shadow-teal-500/10 active:scale-[0.99] flex justify-center items-center gap-2">
+          <svg class="w-4 h-4 shrink-0 animate-spin hidden" id="arc-spinner" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <span id="arc-btn-text">Execute ARC Integration Dual-Pass</span>
+        </button>
+
+        <!-- Tools calling execution tracing console -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex justify-between items-center text-[10px]">
+            <span class="text-slate-400 uppercase font-bold">137-System Function-Call Execution Trace:</span>
+            <div class="flex items-center gap-2">
+              <span id="analyze-field-flight-badge" class="hidden text-[8px] bg-amber-500/15 border border-amber-500/30 text-amber-400 px-1.5 py-0.5 rounded uppercase font-bold tracking-tight animate-pulse">analyze_field: in-flight</span>
+              <span class="text-teal-400 uppercase font-semibold text-[9px]" id="current-trace-status">IDLE</span>
+            </div>
+          </div>
+          <div id="tool-log-container" class="bg-slate-950/90 text-[10px] font-mono text-slate-300 p-3 rounded-lg border border-slate-850 h-24 overflow-y-auto leading-relaxed shadow-inner select-text">
+            <span class="text-slate-500">// System tracking pipeline dormant</span><br>
+            <span class="text-slate-500">// Real-time parameters and returned values of tools (compute_lagrangian, check_cohomology) will output here immediately during the model pass...</span>
+          </div>
+        </div>
+
+        <!-- Synthesized final answer panel -->
+        <div class="flex flex-col gap-1.5 flex-grow">
+          <span class="text-slate-400 uppercase font-bold text-[10px]">Model Synthesis output ($Ξ_{Final}$ Section):</span>
+          <div id="final-response-output" class="bg-slate-950/80 text-xs text-slate-200 p-3 rounded-lg border border-slate-800/80 h-[9rem] overflow-y-auto leading-relaxed overflow-x-hidden font-light select-text flex flex-col gap-2 shadow-inner">
+            <div class="text-slate-500 italic text-center py-4">
+              Awaiting seed execution to initiate Transitional Topology alignment loop.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW SPLITTER BETWEEN ARC ENGINE AND CONSTITUTIONAL GOVERNANCE -->
+      <div id="center-cards-splitter" class="h-1.5 cursor-row-resize hover:bg-indigo-500/30 bg-slate-950/10 flex items-center justify-center relative select-none custom-splitter-line z-10" title="Drag to resize center cards vertically"></div>
+
+      <!-- CONSTITUTIONAL GOVERNANCE & PRINCIPLES REGISTRY -->
+      <div id="governance-card" class="bg-slate-900/40 border border-slate-800 rounded-xl p-4 flex flex-col gap-3 backdrop-blur-sm relative overflow-hidden transition-all duration-300 hover:border-indigo-500/40">
+        <div class="absolute top-0 right-0 p-1 text-[8px] text-slate-600 bg-slate-950 rounded-bl-lg font-mono">CONSTITUTION_EVAL</div>
+        <div class="flex justify-between items-center border-b border-slate-800 pb-2 card-header-row">
+          <h3 class="text-sm font-semibold tracking-wide text-indigo-300 uppercase flex items-center gap-1.5 handle cursor-grab active:cursor-grabbing" title="Drag to relocate screen">
+            <span class="text-slate-500 text-[11px] select-none">⠿</span>
+            <svg class="w-4 h-4 text-indigo-400 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+            </svg>
+            Constitutional Governance
+          </h3>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button class="collapse-panel-btn text-[8px] text-slate-450 hover:text-slate-200 focus:outline-none bg-slate-950/30 border border-slate-850 px-1 py-0.5 rounded cursor-pointer font-mono font-bold uppercase" data-target="governance-card">
+              ▼ Collapse
+            </button>
+            <button class="undock-panel-btn text-[8px] text-indigo-300 hover:text-indigo-200 focus:outline-none bg-indigo-950/40 border border-indigo-900 px-1.5 py-0.5 rounded cursor-pointer font-mono font-bold" data-target="governance-card">
+              ⧉ FLOAT
+            </button>
+          </div>
+        </div>
+
+        <div class="text-[9.5px] text-slate-400 leading-relaxed font-normal">
+          Log philosophical directives guiding the agents' self-annealing mechanisms and recursive decision thresholds.
+        </div>
+
+        <!-- Active Principles List -->
+        <div class="flex flex-col gap-1">
+          <span class="text-[9px] text-indigo-400 uppercase font-bold">Active Ruleset Decrees:</span>
+          <div id="rules-list-container" class="max-h-24 overflow-y-auto border border-slate-850 rounded bg-slate-950 p-2 flex flex-col gap-1.5 text-[9px] font-mono text-slate-300">
+            <!-- populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Add New Rule -->
+        <div class="flex flex-col gap-1 pt-1.5 border-t border-slate-850">
+          <span class="text-[8px] text-slate-450 uppercase font-bold">Engrave New Sovereignty Principle:</span>
+          <div class="flex gap-1.5">
+            <input type="text" id="new-rule-input" class="bg-slate-950 border border-slate-850 text-[10px] font-mono text-slate-250 p-1.5 rounded flex-grow focus:outline-none focus:border-indigo-550" placeholder="e.g. Principle 0x137: Track all trace entropy thresholds..." />
+            <button id="add-rule-btn" class="bg-indigo-950 hover:bg-indigo-900 border border-indigo-850 text-indigo-300 text-[10px] font-bold py-1 px-3 rounded transition-all uppercase">
+              🔱 Engrave
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- COLUMN SPLITTER 2 (VS CODE RESIZER) -->
+    <div id="col-splitter-right" class="hidden lg:flex w-2.5 cursor-col-resize hover:bg-teal-500/40 border-l border-r border-slate-900 bg-slate-950/20 active:bg-teal-500/60 transition-all self-stretch z-30 select-none items-center justify-center relative group shadow-inner" title="Drag to resize Columns 2 & 3">
+      <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[2px] bg-slate-800 group-hover:bg-teal-400 group-active:bg-teal-300 transition-colors"></div>
+    </div>
+
+    <!-- COLUMN 3: RIGHT COMPONENT (H1 Glue Resolver & Infinite Wiki Lexicon) -->
+    <section id="column-right" class="flex flex-col gap-4 pl-1.5 min-w-0 transition-all">
+      
+      <!-- DATA RESOLVER (THE H1 GLUE ENGINE) -->
+      <div id="data-resolver-card" class="bg-slate-900/40 border border-slate-800 rounded-xl p-4 flex flex-col gap-3 backdrop-blur-sm relative overflow-hidden transition-all duration-300 hover:border-violet-500/40">
+        <div class="absolute top-0 right-0 p-1 text-[8px] text-slate-600 bg-slate-950 rounded-bl-lg font-mono">GLUE_ENGINE</div>
+        <div class="flex justify-between items-center border-b border-slate-800 pb-2 card-header-row">
+          <h3 class="text-sm font-semibold tracking-wide text-violet-300 uppercase flex items-center gap-1.5 handle cursor-grab active:cursor-grabbing" title="Drag to relocate screen">
+            <span class="text-slate-500 text-[11px] select-none">⠿</span>
+            <svg class="w-4 h-4 text-violet-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+            </svg>
+            H1 Glue Resolver
+            <span class="group relative cursor-help inline-block">
+              <span class="text-[8px] text-violet-400 bg-violet-500/10 border border-violet-500/20 px-1.5 py-0.5 rounded hover:bg-violet-500/20 transition-all font-mono font-bold">INFO</span>
+              <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-60 bg-slate-950/95 border border-violet-500/40 text-[10px] text-slate-300 rounded-lg p-2.5 shadow-2xl opacity-0 scale-95 origin-bottom transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-hover:scale-100 z-50 normal-case font-normal leading-relaxed select-text">
+                Glues fragmented chat logs, code files, or local "junk notes" into a stable global representation. Saves Sovereign residues to your Shadow Codex.
+              </span>
+            </span>
+          </h3>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button class="collapse-panel-btn text-[8px] text-slate-455 hover:text-slate-200 focus:outline-none bg-slate-950/30 border border-slate-850 px-1 py-0.5 rounded cursor-pointer font-mono font-bold uppercase" data-target="data-resolver-card">
+              ▼ Collapse
+            </button>
+            <button class="undock-panel-btn text-[8.5px] text-violet-400 hover:text-violet-350 hover:border-violet-400 focus:outline-none bg-violet-950/40 border border-violet-900 px-1.5 py-0.5 rounded cursor-pointer font-mono font-bold flex items-center gap-1" data-target="data-resolver-card">
+              ⧉ FLOAT
+            </button>
+          </div>
+        </div>
+
+        <!-- Input fragment area -->
+        <div class="flex flex-col gap-1">
+          <span class="text-[9px] text-violet-400 uppercase font-semibold">Local Fragment Patches:</span>
+          <textarea id="resolver-input" rows="3" class="w-full bg-slate-950 text-[10px] font-mono text-slate-300 p-2 rounded border border-slate-800 focus:outline-none focus:border-violet-500/50 resize-y select-text shadow-inner"># Fragment Patch 0xA1: Clifford scaling value is currently diverging from boundary conditions.
+# Fragment Patch 0xA2: Torsion anomaly detected in operators/topological.py at line 1378. Cup product mismatch.
+# Fragment Patch 0xB7: G2 braid alignment constraints do not satisfy H1 cohomology boundaries.</textarea>
+        </div>
+
+        <button id="resolve-glue-btn" class="w-full bg-violet-950 hover:bg-violet-900 border border-violet-850 text-violet-300 font-semibold py-1 rounded text-[10px] uppercase transition-colors">
+          Trigger H1 Global Glue Sweep
+        </button>
+
+        <!-- Shadow Codex Archived logs -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex justify-between items-center text-[10px]">
+            <span class="text-slate-400 uppercase font-bold text-[9px] flex items-center gap-1">
+              <span class="inline-block w-1.5 h-1.5 rounded-full bg-violet-400"></span>
+              Shadow Codex Log Array:
+            </span>
+            <span class="text-slate-500 text-[8px]" id="codex-count">2 Anchors Archived</span>
+          </div>
+          <ul id="shadow-codex-log" class="bg-slate-950/90 text-[10px] font-mono text-slate-400 p-2 rounded-lg border border-slate-850 h-28 overflow-y-auto flex flex-col gap-2 leading-relaxed shadow-inner select-text">
+            <!-- Loaded dynamically in index.ts -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- SPLITTER: BETWEEN DATA RESOLVER & INFINITE WIKI -->
+      <div id="right-cards-splitter-1" class="h-1.5 cursor-row-resize hover:bg-teal-500/30 bg-slate-950/10 flex items-center justify-center relative select-none custom-splitter-line z-10" title="Drag to resize cards vertically"></div>
+
+      <!-- INFINITE WIKI (SIGNALFOLD LEXICON) -->
+      <div id="infinite-wiki-card" class="bg-slate-900/40 border border-slate-800 rounded-xl p-4 flex flex-col gap-3 backdrop-blur-sm relative overflow-hidden transition-all duration-300 hover:border-teal-500/40">
+        <div class="absolute top-0 right-0 p-1 text-[8px] text-slate-650 bg-slate-950 rounded-bl-lg font-mono">SIGNALFOLD</div>
+        <div class="flex justify-between items-center border-b border-slate-800 pb-2 card-header-row">
+          <h3 class="text-sm font-semibold tracking-wide text-teal-300 uppercase flex items-center gap-1.5 handle cursor-grab active:cursor-grabbing" title="Drag to relocate screen">
+            <span class="text-slate-500 text-[11px] select-none">⠿</span>
+            <svg class="w-4 h-4 text-teal-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+            </svg>
+            Infinite Wiki
+            <span class="group relative cursor-help inline-block">
+              <span class="text-[8px] text-teal-400 bg-teal-500/10 border border-teal-500/20 px-1.5 py-0.5 rounded hover:bg-teal-500/20 transition-all font-mono font-bold">INFO</span>
+              <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-60 bg-slate-950/95 border border-teal-500/40 text-[10px] text-slate-300 rounded-lg p-2.5 shadow-2xl opacity-0 scale-95 origin-bottom transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-hover:scale-100 z-50 normal-case font-normal leading-relaxed select-text">
+                Recursive glossary explorer for Morphic Classes. Select a topological symbol to observe Morphic Costs, semantic drift trajectories, and telemetry.
+              </span>
+            </span>
+          </h3>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button class="collapse-panel-btn text-[8px] text-slate-455 hover:text-slate-200 focus:outline-none bg-slate-950/30 border border-slate-850 px-1 py-0.5 rounded cursor-pointer font-mono font-bold uppercase" data-target="infinite-wiki-card">
+              ▼ Collapse
+            </button>
+            <button class="undock-panel-btn text-[8.5px] text-teal-400 hover:text-teal-350 hover:border-teal-400 focus:outline-none bg-teal-950/40 border border-teal-900 px-1.5 py-0.5 rounded cursor-pointer font-mono font-bold flex items-center gap-1" data-target="infinite-wiki-card">
+              ⧉ FLOAT
+            </button>
+          </div>
+        </div>
+
+        <!-- Glyphs grid pills selection -->
+        <div id="wiki-glyph-pills" class="flex flex-wrap gap-1.5 justify-start py-1">
+          <!-- pills added by ts -->
+        </div>
+
+        <!-- Selected glyph summary data panel -->
+        <div class="bg-slate-950 p-3 rounded-lg border border-slate-850 flex flex-col gap-2 relative">
+          <div class="flex justify-between items-center text-[10px] border-b border-slate-800/80 pb-1.5">
+            <span class="text-slate-400 uppercase font-bold" id="wiki-glyph-name">Morphic-Ø</span>
+            <span class="text-teal-400 font-semibold" id="wiki-morphic-cost">Cost: 1.37e-4 Ψ</span>
+          </div>
+          <!-- Hover active popover trigger instead of static cluttered text -->
+          <div id="wiki-hover-popover-trigger" class="border border-teal-500/15 bg-teal-500/5 hover:bg-teal-550/15 cursor-help p-2 rounded text-[10px] text-teal-400 text-center uppercase tracking-wider flex justify-center items-center gap-1.5 transition-all" data-tooltip="<b class='text-teal-455 block mb-1'>MORPHIC DYNAMICS</b>Select a glyph pill above to hydrate real-time resonance characteristics.">
+            <span>🔬 Hover for Morphic & Resonance Details</span>
+          </div>
+          
+          <!-- Kept hidden in background for simple legacy ID updates -->
+          <div class="hidden">
+            <span id="wiki-morphic-class"></span>
+            <span id="wiki-recursive-echo"></span>
+          </div>
+          
+          <!-- Live mini canvas chart display -->
+          <div class="mt-1 flex flex-col gap-1">
+            <span class="text-[8px] text-teal-505 uppercase font-bold block">SIGNAL DRIFT METRICS (TELEMETRY):</span>
+            <div class="w-full bg-slate-900 border border-slate-800 rounded p-1.5" id="wiki-telemetry-container">
+              <!-- Inline SVG mini chart representing the signal drift dynamically -->
+              <svg id="wiki-telemetry-chart" viewBox="0 0 200 40" class="w-full h-8 overflow-visible">
+                <path d="M 0 20 Q 20 5 40 30 T 80 10 T 120 25 T 160 5 T 200 20" fill="none" stroke="#2dd4bf" stroke-width="1.5" class="transition-all duration-500" />
+                <circle cx="200" cy="20" r="2.5" fill="#f59e0b" class="animate-ping" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM PANE VERTICAL SPLITTER (VS CODE STYLE) -->
+  <div id="row-splitter-bottom" class="hidden md:flex h-2.5 cursor-row-resize hover:bg-teal-500/40 border-t border-b border-slate-900 bg-slate-950/20 active:bg-teal-500/60 transition-all w-full z-30 select-none items-center justify-center relative group" title="Drag vertically to resize bottom visualizer pane">
+    <div class="h-[2px] w-12 rounded-full bg-slate-850 group-hover:bg-teal-400 group-active:bg-teal-300 transition-colors"></div>
+  </div>
+
+  <!-- BOTTOM PANE (Spectral Blueprinting Visualizer Map - 64D Manifold Canvas) -->
+  <footer id="blueprint-visualizer" class="mt-4 border border-slate-805 bg-slate-900/40 rounded-xl p-4 gap-4 flex flex-col md:flex-row backdrop-blur-md relative overflow-hidden z-10 transition-all duration-300 hover:border-teal-500/20">
+    <div class="absolute top-0 left-0 w-[4px] h-full bg-teal-400"></div>
+    
+    <!-- left control and details info for visualizer -->
+    <div class="md:w-1/3 flex flex-col gap-3">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-2 mb-1">
+        <h3 class="text-xs font-semibold text-teal-350 uppercase tracking-wide flex items-center gap-1 handle cursor-grab active:cursor-grabbing" title="Drag to relocate screen">
+          <span class="text-slate-500 text-[11px] select-none">⠿</span>
+          <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+          </svg>
+          Link 2 Ink Visualizer
+          <span class="group relative cursor-help inline-block">
+            <span class="text-[8px] text-teal-400 bg-teal-500/10 border border-teal-500/20 px-1.5 py-0.5 rounded hover:bg-teal-500/20 transition-all font-mono font-bold font-normal">INFO</span>
+            <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 bg-slate-950/95 border border-teal-500/40 text-[10px] text-slate-300 rounded-lg p-2.5 shadow-2xl opacity-0 scale-95 origin-bottom transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-hover:scale-100 z-50 normal-case font-normal leading-relaxed select-text">
+              Transforms high-dimensional manifold fractures into visible topological structures. Click/drag nodes to explore, wheel scroll to zoom, drag empty space to pan.
+            </span>
+          </span>
+        </h3>
+        <button class="undock-panel-btn text-[8.5px] text-teal-400 hover:text-teal-350 hover:border-teal-400 focus:outline-none bg-teal-950/40 border border-teal-900 px-1.5 py-0.5 rounded cursor-pointer font-mono font-bold flex items-center gap-1" data-target="blueprint-visualizer">
+          ⧉ FLOAT
+        </button>
+      </div>
+
+      <!-- Text-to-Graph & Shards config -->
+      <div class="flex flex-col gap-2 bg-slate-950 p-3 rounded-lg border border-slate-850">
+        <div class="flex justify-between items-center flex-wrap gap-1">
+          <label for="graph-input" class="text-[9px] text-teal-400 uppercase font-bold cursor-help" data-tooltip="<b class='text-teal-400 block mb-1'>TRANSCRIPT PARSER ENGINE</b>Converts raw text or narrative transcripts into node-link graph relationships dynamically.">TEXT-TO-GRAPH & TRANSCRIPT PARSER:</label>
+          <div class="flex gap-1 flex-wrap">
+            <button id="load-science-base-btn" class="text-[8px] bg-indigo-950 hover:bg-indigo-900 border border-indigo-800 text-indigo-300 px-1.5 py-0.5 rounded font-mono transition-all font-bold uppercase shrink-0 cursor-help" data-tooltip="<b class='text-indigo-400 block mb-1'>📚 ACADEMIC SCHEMA</b>Hydrates the canvas with a structured scientific decomposition lattice.">
+              📚 Load Academic Schema
+            </button>
+            <button id="load-transcript-btn" class="text-[8px] bg-violet-950 hover:bg-violet-900 border border-violet-800 text-violet-300 px-1.5 py-0.5 rounded font-mono transition-all font-bold uppercase shrink-0 cursor-help" data-tooltip="<b class='text-violet-400 block mb-1'>🎙️ AUDIO TRANSCRIPT</b>Loads unformatted conversational audio transcript streams to isolate residual topological anomalies.">
+              🎙️ Load Audio Transcript
+            </button>
+          </div>
+        </div>
+        <textarea id="graph-input" rows="3" class="w-full bg-slate-900/60 text-[10px] font-mono text-slate-300 p-2 rounded border border-slate-800 focus:outline-none focus:border-teal-500 resize-none font-sans cursor-help" placeholder="e.g. CLIFFORD -> COHERENCE or paste a raw conversational transcript directly here." data-tooltip="<b class='text-teal-400 block mb-1'>EDGE DEFINITION DESCRIPTOR</b>Enter token relationships as ID1 -&gt; ID2, separated by commas."></textarea>
+        
+        <div class="flex gap-2 justify-end">
+          <input type="text" id="repo-input" class="hidden" value="tau-framework/CHIMERA">
+          <button id="restructure-shards-btn" class="flex-grow bg-slate-900 hover:bg-slate-805 border border-slate-750 text-slate-300 text-[9px] font-bold py-1 px-2 rounded transition-all uppercase cursor-help" data-tooltip="<b class='text-slate-200 block mb-1'>SHARD CLUSTERING</b>Partitions graph fields via high-edge betweenness to calculate modular boundaries.">
+            Split into Shards
+          </button>
+          <button id="blueprint-btn" class="bg-teal-950 hover:bg-teal-900 border border-teal-800 text-teal-300 text-[9px] font-bold py-1 px-3 rounded transition-all uppercase cursor-help" data-tooltip="<b class='text-teal-400 block mb-1'>RESTRUCTURE BLUEPRINT</b>Redraw the high-dimensional canvas loop using standard Spring physics.">
+            Restructure Graph
+          </button>
+        </div>
+
+        <!-- Live Shard Partition Dropdown -->
+        <div id="shard-partition-panel" class="hidden border-t border-slate-900 pt-2 flex flex-col gap-1.5 transition-all duration-300">
+          <div class="flex justify-between items-center text-[8.5px]">
+            <span class="text-teal-400 font-bold uppercase tracking-wider flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span>
+              Active Topological Shard:
+            </span>
+            <span class="text-slate-500 font-mono text-[8px]" id="shard-status-count">0 Shards Extracted</span>
+          </div>
+          <select id="shard-selector" class="w-full bg-slate-950 border border-slate-850 rounded font-mono text-[9px] text-slate-300 p-1.5 focus:outline-none focus:border-teal-500/50 cursor-help" data-tooltip="<b class='text-teal-405 block mb-1'>SUB-GRAPH DECONVOLUTION</b>Filter node visualization rendering strictly within safe partition sharding bounds.">
+            <option value="all">Display All Shards (Unpartitioned)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Reality Space Trace Optimizer -->
+      <div class="flex flex-col gap-2 bg-slate-950 p-3 rounded-lg border border-slate-850">
+        <div class="flex justify-between items-center">
+          <span class="text-[9px] text-teal-400 uppercase font-bold tracking-wider flex items-center gap-1">
+            🎛️ Trace Optimizer
+          </span>
+          <span class="group relative cursor-help inline-block">
+            <span class="text-[7.5px] text-teal-400 bg-teal-500/10 border border-teal-500/20 px-1.5 py-0.5 rounded hover:bg-teal-500/15 transition-all font-mono font-bold uppercase">INFO</span>
+            <span class="pointer-events-none absolute bottom-full right-0 mb-2 w-64 bg-slate-950/95 border border-teal-500/40 text-[10px] text-slate-300 rounded-lg p-2.5 shadow-2xl opacity-0 scale-95 origin-bottom-right transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-hover:scale-100 z-50 normal-case font-normal leading-relaxed select-text">
+              Analyses traces inside <code class="text-teal-300 font-semibold font-mono text-[9px]">production_reality.db</code> to calculate correlations with highest tool accuracy and confidence scores.
+            </span>
+          </span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="sqlite-optimize-btn" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-[9px] font-bold py-1 px-2 rounded transition-all uppercase cursor-help" data-tooltip="<b class='text-slate-200 block mb-1'>DATABASE CORRELATION WHEEL</b>Analyze statistical correlation profiles of real versus simulated parameters.">
+            Run Correlation
+          </button>
+          <button id="update-settings-btn" class="bg-teal-950 hover:bg-teal-900 border border-teal-800 text-teal-300 text-[9px] font-bold py-1 px-2 rounded transition-all uppercase cursor-help" data-tooltip="<b class='text-teal-400 block mb-1'>WRITE SYSTEM VALUES</b>Overwrites local settings files with recommended peak efficiency thresholds.">
+            Update Settings
+          </button>
+        </div>
+        <div id="optimizer-status-box" class="bg-slate-950/80 p-2 rounded border border-slate-900 text-[8.5px] font-mono leading-relaxed text-slate-400 max-h-20 overflow-y-auto">
+          <span class="text-slate-500">// Optimizer engine standby</span>
+        </div>
+      </div>
+
+      <!-- SQLite Snapshots State Storage Vault -->
+      <div class="flex flex-col gap-2 bg-slate-950 p-3 rounded-lg border border-slate-850">
+        <span class="text-[9px] text-violet-400 uppercase font-bold tracking-wider flex items-center gap-1 cursor-help" data-tooltip="<b class='text-violet-400 block mb-1'>SQLITE PERSISTENCE VAULT</b>Enables quick saving and restoring of high-dimensional quantum states.">
+          🗄️ SQLite State Snapshots Vault
+        </span>
+        <div class="flex gap-2">
+          <input type="text" id="snapshot-name-input" class="bg-slate-900/80 border border-slate-800 text-[10px] font-mono text-slate-200 p-1.5 rounded flex-grow focus:outline-none focus:border-violet-500" placeholder="e.g. Baseline_Morphic_State" />
+          <button id="sqlite-save-btn" class="bg-violet-950 hover:bg-violet-900 border border-violet-800 text-violet-300 text-[9px] font-bold py-1 px-2.5 rounded transition-all uppercase">
+            Save Row
+          </button>
+        </div>
+        
+        <!-- Snapshot Database Rows table -->
+        <div class="max-h-24 overflow-y-auto border border-slate-900 rounded bg-slate-950/40">
+          <table class="w-full text-left text-[8px] font-mono select-none">
+            <thead>
+              <tr class="bg-slate-900/60 pb-1 text-slate-500 border-b border-slate-850">
+                <th class="p-1">ID</th>
+                <th class="p-1">SNAPSHOT NAME</th>
+                <th class="p-1 text-right">ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="sqlite-snapshot-rows" class="text-slate-300 divide-y divide-slate-900">
+              <!-- Dynamically populated from SQLite State Client simulated tables in localStorage -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Selected point hover readouts -->
+      <div class="bg-slate-950/80 p-2.5 rounded-lg border border-slate-850 text-[10px] flex flex-col gap-1.5">
+        <div class="flex justify-between items-center text-slate-400">
+          <span>HOVER NODE SECTOR:</span>
+          <span class="font-bold text-teal-400 text-[9px] sm:text-[10.5px]" id="visualizer-sector">0x7F - SECT_COHERENCE</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-0.5 border-t border-slate-800/60 pt-1.5 text-[9px] text-slate-550">
+          <div>
+            <span>COORDINATE TRACE:</span>
+            <span class="block font-semibold text-slate-300" id="visualizer-coords">ξ_x: 0.137, η_y: 0.812</span>
+          </div>
+          <div>
+            <span>TORSION SIGNATURE:</span>
+            <span class="block font-semibold text-amber-500" id="visualizer-torsion">0.137812 mΨ</span>
+          </div>
+        </div>
+        <div class="text-[9px] text-slate-400 italic" id="visualizer-analysis">
+          "Singularity cluster within d_s range indicating fully stable non-Hermitian rigid boundaries."
+        </div>
+      </div>
+    </div>
+
+    <!-- Right graphics interactive canvas -->
+    <div class="flex-grow bg-slate-950 rounded-lg border border-slate-850 relative min-h-[16rem] overflow-hidden shadow-inner">
+      <!-- Live physics / simulation helper info overlay -->
+      <div class="absolute top-2.5 left-2.5 z-20 flex gap-2 flex-wrap pointer-events-none">
+        <span class="bg-teal-950/90 border border-teal-500/40 text-teal-300 text-[8px] font-bold py-0.5 px-2 rounded backdrop-blur-md uppercase shadow-lg">
+          🌀 D3.js Force Simulation: ACTIVE
+        </span>
+        <span class="bg-indigo-950/90 border border-indigo-500/40 text-indigo-300 text-[8px] font-bold py-0.5 px-2 rounded backdrop-blur-md uppercase shadow-lg">
+          🖱️ Draggable Distortion EP: ENABLED
+        </span>
+        <span class="bg-amber-950/90 border border-amber-500/40 text-amber-300 text-[8px] font-bold py-0.5 px-2 rounded backdrop-blur-md uppercase shadow-lg anim-pulse" title="Double click or click node to expand details sub-graph">
+          🔍 Click Node: Expand Sub-Graphs
+        </span>
+      </div>
+      
+      <!-- Interactive calibration density slider to easily exceed critical thresholds and trigger warning toasts -->
+      <div class="absolute bottom-2.5 right-2.5 z-20 bg-slate-900/90 hover:bg-slate-900 border border-slate-800 p-1.5 rounded flex items-center gap-2 max-w-[12rem] shadow-lg backdrop-blur-sm">
+        <label for="boost-lacunon" class="text-[8px] text-slate-400 uppercase font-bold shrink-0 font-mono">Lacunon Boost:</label>
+        <input type="range" id="boost-lacunon" min="0.1" max="0.95" step="0.05" value="0.137" class="w-full accent-indigo-500 h-1 cursor-pointer bg-slate-850 rounded" />
+      </div>
+
+      <canvas id="manifold-canvas" class="absolute inset-0 w-full h-full block z-10 cursor-grab active:cursor-grabbing"></canvas>
+      <div id="manifold-tooltip" class="absolute pointer-events-none bg-slate-900/95 border border-teal-500/40 text-[9px] text-teal-300 p-2 rounded shadow-xl hidden z-20 font-mono">
+        EP Singularity Detected!
+      </div>
+      <!-- Background grid decoration -->
+      <div id="manifold-grid" class="absolute inset-0 bg-[linear-gradient(to_right,#0c1324_1px,transparent_1px),linear-gradient(to_bottom,#0c1324_1px,transparent_1px)] bg-[size:16px_16px] opacity-25 transition-all duration-300"></div>
+    </div>
+  </footer>
+
+  <!-- Unified Global Floating Tooltip System Component -->
+  <div id="global-portal-tooltip" class="fixed pointer-events-none bg-slate-950/95 border border-slate-800 text-[10px] text-slate-300 px-3 py-2 rounded-lg shadow-2xl transition-all duration-100 opacity-0 scale-95 z-[10000] max-w-xs font-mono border-l-2 border-l-teal-400 leading-relaxed select-none"></div>
+
+  <!-- Interactive Right-Click Canvas Context Menu -->
+  <div id="canvas-context-menu" class="fixed hidden z-[9999] bg-slate-950/95 border border-slate-850 p-1.5 rounded-lg shadow-2xl w-44 font-mono text-[9px] text-slate-300 backdrop-blur-md">
+    <div class="flex flex-col gap-1">
+      <button id="menu-reset-topology" class="w-full text-left px-2 py-1.5 hover:bg-teal-900/30 hover:text-teal-400 rounded transition-colors flex items-center gap-1.5 cursor-pointer uppercase font-bold">
+        🔄 Reset Topology
+      </button>
+      <button id="menu-export-shard" class="w-full text-left px-2 py-1.5 hover:bg-indigo-900/30 hover:text-indigo-400 rounded transition-colors flex items-center gap-1.5 cursor-pointer uppercase font-bold">
+        📥 Export Shard JSON
+      </button>
+      <button id="menu-toggle-grid" class="w-full text-left px-2 py-1.5 hover:bg-amber-900/30 hover:text-amber-500 rounded transition-colors flex items-center gap-1.5 cursor-pointer uppercase font-bold border-t border-slate-900 mt-0.5 pt-1.5">
+        🌐 Toggle Grid Overlay
+      </button>
+    </div>
+  </div>
+
+  <!-- Fixed toast notifications containment -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2.5 w-76 sm:w-86 max-w-[90vw] pointer-events-none"></div>
+
+  <script type="module" src="/index.ts"></script>
+</body>
+</html>

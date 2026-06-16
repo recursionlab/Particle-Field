@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/* Card Collapse States */
+.collapsed-card > *:not(.card-header-row):not(.absolute) {
+  display: none !important;
+}
+
+.collapsed-card {
+  min-height: 0 !important;
+  height: auto !important;
+  padding-bottom: 0.5rem !important;
+}
+
+/* Custom separator dragging bars */
+.custom-splitter-line {
+  position: relative;
+}
+
+.custom-splitter-line::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 2px;
+  background-color: rgba(71, 85, 105, 0.5); /* slate-600 */
+  border-radius: 999px;
+  transition: all 0.2s ease;
+}
+
+.custom-splitter-line:hover::before {
+  background-color: rgba(45, 212, 191, 0.7); /* teal-400 */
+  width: 60px;
+  height: 3px;
+}
+
+/* Dual-Space Visual Map Split Overlay */
+.dual-space-grid-border {
+  border-right-style: dashed;
+  border-right-width: 1px;
+}
+
+/* Drag over animations */
+.column-drag-hover {
+  background-color: rgba(45, 212, 191, 0.05) !important;
+  border-color: rgba(45, 212, 191, 0.3) !important;
+}
+

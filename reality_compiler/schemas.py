@@ -121,6 +121,30 @@ class BirkhoffRecovery(BaseModel):
     stability_status: str | None = None
 
 
+class PrionReport(BaseModel):
+    """Report on recursive prion signals (self-modifying logic attempts)."""
+    status: str
+    detected: bool
+    target_axioms: list[str] = Field(default_factory=list)
+    mitigation: str | None = None
+
+
+class MVVector(BaseModel):
+    """Multi-Value Metric Vector from the ROE kernel."""
+    uncertainty: float = 0.0
+    stability: float = 0.0
+    fusion: float = 0.0
+    lacuna: float = 0.0
+    score: float = 0.0
+    invariant: float | None = None
+
+
+class Evaluation(BaseModel):
+    """Structured evaluation containing the MVVector and significance."""
+    mv: MVVector = Field(default_factory=MVVector)
+    sig: float = 0.0
+
+
 class TopologicalAuditReport(BaseModel):
     """Typed structure for topological audit results."""
     status: str
@@ -133,6 +157,13 @@ class RecoveryReport(BaseModel):
     birkhoff: BirkhoffRecovery | None = None
     stability_check: dict[str, JSONValue] | None = None
 
+
+class UIProjection(BaseModel):
+    """Data structures optimized for Generative UI rendering."""
+    torsion_tilt: float = 0.0  # Angle for UI 'twisting'
+    complexity_depth: int = 0
+    particle_cloud: list[dict[str, Any]] = Field(default_factory=list)
+    lattice_coordinates: list[float] = Field(default_factory=list)
 
 class CompileResult(BaseModel):
     """
@@ -157,7 +188,12 @@ class CompileResult(BaseModel):
     recommended_next_action: str
     recovery_audit: RecoveryReport = Field(default_factory=RecoveryReport)
     raw_result: dict[str, JSONValue] = Field(default_factory=dict)
+    evaluation: Evaluation | None = None
+    ui_projection: UIProjection | None = None
+    prion_defense: PrionReport | None = None
 
+    morse_metrics: dict[str, JSONValue] = Field(default_factory=dict)
+    symplectic_energy: float = 0.0
     anchor_id: str | None = None
     system_signature: str | None = None
     lagrangian_l_d: float = 0.0
@@ -200,7 +236,14 @@ class CompileResult(BaseModel):
         axis_raw = _json_ready_dict(raw.get("Reality_Axis") or raw.get("Reality_Axes", {}))
         photons_raw = raw.get("Semantic_Photons", [])
         aeonic_raw = _json_ready_dict(raw.get("Aeonic_Refraction", {}))
+        bott_periodicity_regime = _optional_str(raw.get("Bott_Periodicity_Regime"))
+        complexity_metric = _float(raw.get("Complexity_Metric"))
+        evaluation_raw = _json_ready_dict(raw.get("Evaluation", {}))
+        morse_raw = _json_ready_dict(raw.get("Morse_K_Mining", {}))
+        symplectic_raw = _json_ready_dict(raw.get("Symplectic_Flow", {}))
         memory_state = _json_ready_dict(raw.get("Memory_State", {})) or None
+        prion_raw = raw.get("Prion_Defense_Report", {"status": "PASS", "detected": False})
+        recovery_report_raw = raw.get("Recovery_Audit", {})
         field_emergence = _optional_str(raw.get("Field_Emergence"))
         routing_target = _optional_str(raw.get("Routing_Target"))
         routing_alignment_scores = _float_dict(raw.get("Routing_Alignment_Scores", {}))
@@ -275,8 +318,17 @@ class CompileResult(BaseModel):
             confidence_score=confidence,
             evidence=evidence,
             recommended_next_action=recommended_next_action,
-            recovery_audit=recovery_audit,
+            recovery_audit=RecoveryReport(**recovery_report_raw) if recovery_report_raw else RecoveryReport(),
+            evaluation=Evaluation(**evaluation_raw) if evaluation_raw else None,
             raw_result=raw,
+            prion_defense=PrionReport(**prion_raw),
+            morse_metrics=morse_raw,
+            symplectic_energy=symplectic_raw.get("hamiltonian_energy", 0.0),
+            ui_projection=UIProjection(
+                torsion_tilt=float(np.tanh(curvature / 10.0)),
+                complexity_depth=int(raw.get("Recursive_Depth_Index", 0)),
+                lattice_coordinates=[lagrangian, gap, curvature]
+            ),
             anchor_id=_optional_str(raw.get("Anchor_ID")),
             system_signature=_optional_str(raw.get("System_Signature")),
             lagrangian_l_d=lagrangian,
@@ -345,6 +397,10 @@ class CompileResult(BaseModel):
                 "Current_Eta_Parameter": self.current_eta_parameter,
                 "Reality_Axis": self.reality_axis.model_dump(),
                 "Semantic_Photons": [photon.model_dump() for photon in self.semantic_photons],
+                "Bott_Periodicity_Regime": self.bott_periodicity_regime,
+                "Complexity_Metric": self.complexity_metric,
+                "Evaluation": self.evaluation.model_dump() if self.evaluation else None,
+                "Prion_Defense_Report": self.prion_defense.model_dump() if self.prion_defense else None,
                 "Routing_Target": self.routing_target,
                 "Routing_Alignment_Scores": self.routing_alignment_scores,
                 "Aeonic_Refraction": self.aeonic_refraction.model_dump() if self.aeonic_refraction else None,

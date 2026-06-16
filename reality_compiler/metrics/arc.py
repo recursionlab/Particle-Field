@@ -17,7 +17,7 @@ from typing import Any
 
 import numpy as np
 
-from reality_compiler.operators.algebra import BirkhoffFactorization
+from reality_compiler.operators.topological import BirkhoffFactorization
 
 
 @dataclass(frozen=True)

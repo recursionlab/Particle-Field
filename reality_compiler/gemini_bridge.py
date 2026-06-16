@@ -30,7 +30,10 @@ REALITY_COMPILER_TOOLS = [
 
 class GeminiRealityBridge:
     def __init__(self):
-        self.config = RealityCompilerConfig(db_path="data/production_reality.db")
+        self.config = RealityCompilerConfig(
+            db_path="data/production_reality.db",
+            **RealityCompilerConfig().model_dump(exclude={'db_path'}) # Provide all required fields
+        )
         self.compiler = RealityCompiler(self.config)
         self._initialized = False
 

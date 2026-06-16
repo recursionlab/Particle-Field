@@ -27,9 +27,14 @@ class TorsionTensor(BaseModel):
             raise ValueError("Manifold Violation: TorsionTensor must be Hermitian.")
         return v
 
+    @classmethod
+    def create_identity(cls, dim: int) -> 'TorsionTensor':
+        """Euclidean ground state factory matching boundary field dimensions."""
+        return cls(matrix=np.eye(dim, dtype=np.float64))
+
     @property
     def dimension(self) -> int:
-        return self.matrix.shape[0]
+        return int(self.matrix.shape[0])
 
     @property
     def magnitude(self) -> float:

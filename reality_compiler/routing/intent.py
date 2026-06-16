@@ -69,7 +69,7 @@ class IntentRouter:
     def from_axes(cls, axes: RealityAxis | None = None) -> IntentRouter:
         """Create default epistemic/ontic/morphic partitions."""
         if axes is None:
-            axes = RealityAxis()
+            axes = RealityAxis.zero()
         base = np.array(
             [axes.obj_subj, axes.priv_pub, axes.var_inv, axes.pres_ext],
             dtype=np.float64,

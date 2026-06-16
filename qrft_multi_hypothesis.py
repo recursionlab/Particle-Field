@@ -5,11 +5,13 @@ Models competing explanations for the Fermi Paradox as oscillating phases
 """
 
 import numpy as np
+import sys
+from pathlib import Path
 
-from qrft_phase_field import (
-    PhaseState,
-    QRFTPhaseFieldEngine,
-)
+# Ensure package discovery from research/
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+
+from research.qrft_phase_field import PhaseState, QRFTPhaseFieldEngine
 from reality_compiler.serialization import save_json
 
 # Extended transcript with multiple hypotheses
@@ -194,4 +196,3 @@ results = {
 }
 
 save_json("qrft_multi_hypothesis_analysis.json", results, indent=2)
-

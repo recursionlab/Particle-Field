@@ -9,31 +9,31 @@ JSON-compatible structures.
 from __future__ import annotations
 
 import json
-import json.encoder
 from dataclasses import asdict, is_dataclass
 from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 import numpy as np
 
 from reality_compiler.types import JSONValue
 
-_ORIGINAL_JSON_ENCODER_DEFAULT = json.encoder.JSONEncoder.default
+if TYPE_CHECKING:
+    from reality_compiler.schemas import CompileResult
 
 
-def _json_encoder_default(self: json.encoder.JSONEncoder, value: Any) -> Any:
-    if type(value).__name__ == "CompileResult" and hasattr(value, "to_legacy_dict"):
-        return to_jsonable(value.to_legacy_dict())
-    if hasattr(value, "model_dump"):
-        return to_jsonable(value.model_dump(mode="json"))
-    if hasattr(value, "__dict__"):
-        return to_jsonable(value.__dict__)
-    return _ORIGINAL_JSON_ENCODER_DEFAULT(self, value)
-
-
-json.encoder.JSONEncoder.default = _json_encoder_default
+class RealityJSONEncoder(json.JSONEncoder):
+    """Custom JSON encoder for RealityCompiler types."""
+    
+    def default(self, value: Any) -> Any:
+        if type(value).__name__ == "CompileResult" and hasattr(value, "to_legacy_dict"):
+            return to_jsonable(value.to_legacy_dict())
+        if hasattr(value, "model_dump"):
+            return to_jsonable(value.model_dump(mode="json"))
+        if hasattr(value, "__dict__"):
+            return to_jsonable(value.__dict__)
+        return super().default(value)
 
 
 def to_jsonable(value: Any) -> JSONValue:
@@ -61,9 +61,14 @@ def to_jsonable(value: Any) -> JSONValue:
     return str(value)
 
 
+def serialize_value(value: Any) -> JSONValue:
+    """Convenience function for serializing any value to JSON-compatible format."""
+    return to_jsonable(value)
+
+
 def dumps_json(value: Any, *, indent: int | None = None) -> str:
     """Serialize a value as UTF-8 JSON after JSON-safe conversion."""
-    return json.dumps(to_jsonable(value), ensure_ascii=False, indent=indent)
+    return json.dumps(to_jsonable(value), ensure_ascii=False, indent=indent, cls=RealityJSONEncoder)
 
 
 def load_json(path: str | Path) -> Any:

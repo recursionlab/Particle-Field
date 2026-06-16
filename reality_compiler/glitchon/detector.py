@@ -33,6 +33,7 @@ class GlitchonConfig(BaseModel):
     ld_ambiguity_low: float = -10.0
     ld_ambiguity_high: float = 10.0
     eta_adjust_factor: float = 0.1
+    max_recursion_depth: int = 5
     eta_min: float = 0.01
     eta_max: float = 1.0
 
@@ -56,8 +57,8 @@ class GlitchonDetector:
     Detects glitch conditions based on extreme semantic curvature.
     """
 
-    def __init__(self, compiler_instance: Any = None, config: Optional[GlitchonConfig] = None):
-        self.config = config or GlitchonConfig() # Use the imported GlitchonConfig
+    def __init__(self, config: Optional[GlitchonConfig] = None): # Removed compiler_instance
+        self.config = config or GlitchonConfig()
         self._state = GlitchonState()
         self._recursion_depth = 0
         self.lacunon_gap: Optional[LacunonSignature] = None
@@ -71,10 +72,6 @@ class GlitchonDetector:
     def last_glitch_signal(self) -> dict[str, Any] | None:
         return self._state.last_glitch_signal
 
-    @property
-    def recursion_depth(self) -> int:
-        return self._recursion_depth
-
     def detect(
             self,
             l_d_score: float,
@@ -82,6 +79,9 @@ class GlitchonDetector:
             lacunon_charges: List[float], # Current Lacunon charges for tracking
             input_signal: Optional[str] = None,
             annihilation_energy: float = 0.0,
+            recursion_depth: int = 0, # Added recursion_depth
+            actual_field: Optional[np.ndarray] = None,
+            expected_field: Optional[np.ndarray] = None,
     ) -> bool:
         """
         Detects a glitch condition based on extreme semantic curvature.
@@ -99,16 +99,27 @@ class GlitchonDetector:
             preview = input_signal[:20] if input_signal else "" # Ensure input_signal is string for slicing
             logger.error(f"Prion Signal Detected: Recurrence of '{preview}...' in short window.")
             # Trigger immediate fold
-        self.ghost_history.append(input_signal) # Append the input_signal to ghost_history
+        self.ghost_history.append(input_signal) # Append the input_signal to ghost_history # type: ignore
+        
+        # Check for Symmetric Sink (Loss of Torsion)
+        # This check is moved after l_d_score_val and kappa_update_val are defined
 
+        # Bayesian Surprise Trigger: KL-Divergence between actual and expected distributions
+        if actual_field is not None and expected_field is not None:
+            surprise = self.calculate_bayesian_surprise(actual_field, expected_field)
+            if surprise > 2.0:  # Heuristic 'Surprise' threshold
+                logger.warning(f"Bayesian Surprise Triggered: KL-Divergence = {surprise:.4f}")
+                self._state = GlitchonState(glitch_detected=True, last_glitch_signal={"glitch_type": "BAYESIAN_SURPRISE", "surprise_score": surprise, "description": "High KL-divergence between expectation and synthesis."})
+                return True
         # Integrate Z2 Singularity detection
         for sig in self.detect_z2_singularities(torsion_tensor.matrix):
             logger.warning(f"Z2 Singularity detected: {sig.kind} on {sig.plane} via {sig.operator}")
 
         # Using the Determinacy Operator to anchor the inputs
         l_d_score_checked = evaluate_determinacy(float(l_d_score), "l_d_score")
-        kappa_update_val = torsion_tensor.magnitude # Use magnitude for scalar comparison
+        l_d_score_val = l_d_score_checked.get("value", l_d_score_checked) if isinstance(l_d_score_checked, dict) else l_d_score_checked
 
+        # Check for Symmetric Sink (Loss of Torsion)
         # Handle Lacunon return type - extract numeric value for comparison
         l_d_score_val = extract_numeric(l_d_score_checked) # Extract numeric value from determinacy result
 
@@ -174,7 +185,7 @@ class GlitchonDetector:
                 return True
 
         # HEP Singularity Check: Z2 Topology / Witten Anomaly
-        if torsion_tensor is not None: # Ensure torsion_tensor is not None
+        if torsion_tensor is not None: # Ensure torsion_tensor is not None # type: ignore
             spec_radius = torsion_tensor.spectral_radius() # Use the method from TorsionTensor for spectral radius
             if spec_radius > self.config.glitch_threshold_kappa: # Compare with glitch_threshold_kappa from config
                 # Symmetry-Protected HEP stabilization
@@ -190,7 +201,7 @@ class GlitchonDetector:
                 return True
 
         # Integrate Z2 Singularity detection (from prompt)
-        # This is the more detailed detection using the new detect_z2_singularities method.
+        # This is the more detailed detection using the new detect_z2_singularities method. # type: ignore
         # If any signal is yielded, it means a Z2 singularity is detected.
         z2_signals = list(self.detect_z2_singularities(torsion_tensor.matrix))
         if z2_signals:
@@ -233,7 +244,7 @@ class GlitchonDetector:
             )
 
             # Escalate to PRION_RESONANCE if recursion is failing to resolve
-            if self._recursion_depth > 2:
+            if recursion_depth > self.config.max_recursion_depth / 2: # Use config for threshold
                 glitch_type = "PRION_RESONANCE"
 
             self._state = GlitchonState(
@@ -267,6 +278,25 @@ class GlitchonDetector:
 
         self._state = GlitchonState()
         return False
+
+    def calculate_bayesian_surprise(self, actual: np.ndarray, expected: np.ndarray) -> float:
+        """
+        Calculates the Bayesian Surprise (KL-Divergence) between two distributions.
+        Surprise = \sum P(x) \log(P(x)/Q(x)).
+        """
+        if actual.size == 0 or expected.size == 0 or actual.shape != expected.shape:
+            return 0.0
+
+        # Convert vectors to probability distributions via softmax
+        def softmax(x):
+            e_x = np.exp(x - np.max(x))
+            return e_x / (e_x.sum() + 1e-15)
+
+        p = softmax(actual)
+        q = softmax(expected)
+        
+        # Compute KL Divergence
+        return float(np.sum(p * np.log((p + 1e-15) / (q + 1e-15))))
 
     def geometric_phase_transition(self, torsion_tensor: TorsionTensor) -> float | None:
         """

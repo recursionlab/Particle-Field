@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import aiosqlite
+import sqlite_vec
 import numpy as np
 
 from reality_compiler.serialization import dumps_json, load_json
@@ -50,7 +51,7 @@ class AsyncStateStore:
         self.torsion_registry = TorsionRegistry(db_path)
 
     @contextlib.asynccontextmanager
-    async def connection(self):
+    async def connection(self) -> aiosqlite.Connection:
         """Resource management context for DB connections."""
         async with aiosqlite.connect(self.db_path) as db:
             yield db
@@ -59,6 +60,12 @@ class AsyncStateStore:
         async with self.connection() as db:
             # Ensure directory exists
             Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
+            
+            # Load sqlite-vec extension for local vector search
+            await db.enable_load_extension(True)
+            await db.execute("SELECT load_extension(?)", (sqlite_vec.loadable_path(),))
+            await db.enable_load_extension(False)
+
             # WAL mode ensures three-rail reversibility during high-torsion events
             await db.execute("PRAGMA journal_mode=WAL")
             await db.execute("PRAGMA synchronous=NORMAL")
@@ -73,6 +80,15 @@ class AsyncStateStore:
                     payload TEXT,
                     residue REAL DEFAULT 0.0,
                     timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            # Local Vector Table (Replacement for pgvector)
+            await db.execute(
+                """
+                CREATE VIRTUAL TABLE IF NOT EXISTS chunks_vec USING vec0(
+                    anchor_id TEXT PRIMARY KEY,
+                    embedding float[1536]
                 )
                 """
             )
@@ -98,7 +114,7 @@ class AsyncStateStore:
             await db.commit()
 
     async def save_event(self, event: dict[str, Any]):
-        async with self.connection() as db:
+        async with self.connection() as db: # type: ignore
             async with db.cursor() as cursor:
                 await cursor.execute(
                     "INSERT INTO events (pipeline_run_id, event_type, stage_name, input_signal, payload_json, metadata_json) VALUES (?, ?, ?, ?, ?, ?)",
@@ -108,7 +124,7 @@ class AsyncStateStore:
 
     async def get_anchor(self, anchor_id: str) -> dict[str, Any] | None:
         """Retrieves a persistent anchor from the SQLite store."""
-        async with self.connection() as db:
+        async with self.connection() as db: # type: ignore
             cursor = await db.execute("SELECT payload FROM anchors WHERE id = ?", (anchor_id,))
             row = await cursor.fetchone()
             if row:
@@ -117,20 +133,44 @@ class AsyncStateStore:
 
     async def list_anchors(self, limit: int = 100) -> list[dict[str, Any]]:
         """Lists the last N persistent anchors."""
-        async with self.connection() as db:
+        async with self.connection() as db: # type: ignore
             cursor = await db.execute(
                 "SELECT payload FROM anchors ORDER BY timestamp DESC LIMIT ?", (limit,)
             )
             rows = await cursor.fetchall()
             return [load_json(row[0]) for row in rows]
 
+    async def search_similar_anchors(self, query_vector: list[float], limit: int = 5) -> list[dict[str, Any]]:
+        """
+        Retrieves similar anchors using vector similarity search in chunks_vec.
+        Returns joined metadata from the anchors table.
+        """
+        async with self.connection() as db:
+            # Ensure extension is loaded for the similarity search
+            await db.enable_load_extension(True)
+            await db.execute("SELECT load_extension(?)", (sqlite_vec.loadable_path(),))
+
+            cursor = await db.execute(
+                """
+                SELECT a.payload, v.distance
+                FROM chunks_vec v
+                JOIN anchors a ON v.anchor_id = a.id
+                WHERE v.embedding MATCH ? AND k = ?
+                ORDER BY distance
+                """,
+                (sqlite_vec.serialize_float32(query_vector), limit),
+            )
+            rows = await cursor.fetchall()
+            return [{**load_json(row[0]), "search_distance": row[1]} for row in rows]
+
     async def prune_anchors(self, threshold: float):
-        """Crystallization Forgetting: Prune anchors below resonance threshold."""
-        async with aiosqlite.connect(self.db_path) as db:
-            # WAL mode facilitates these high-frequency pruning events
+        """Stigmergic Pheromone Decay: Evaporate weights and prune below resonance threshold."""
+        async with self.connection() as db:
+            # Insights that aren't reinforced 'evaporate' from the state.
+            await db.execute("UPDATE anchors SET track = track * 0.95")
             await db.execute("DELETE FROM anchors WHERE track < ?", (threshold,))
             await db.commit()
-            logger.info("Crystallization Forgetting: Pruned anchors below %s threshold.", threshold)
+            logger.info("Stigmergic Pheromone Decay applied. Pruned anchors below %s.", threshold)
 
 
 class TorsionRegistry:
@@ -144,7 +184,7 @@ class TorsionRegistry:
         self.omega_osc = 1.0 / (2 * 3.14159 * 42)
 
     async def initialize(self):
-        async with aiosqlite.connect(self.db_path) as db:
+        async with aiosqlite.connect(self.db_path) as db: # type: ignore
             # WAL mode ensures three-rail reversibility during high-torsion events
             await db.execute("PRAGMA journal_mode=WAL")
             await db.execute("PRAGMA synchronous=NORMAL")
@@ -175,8 +215,8 @@ class TorsionRegistry:
             await db.commit()
 
     async def save_residue(self, residue_id: str, residue_array: np.ndarray, context: dict[str, Any]):
-        """Persists a single torsion residue (numpy array) with its context."""
-        async with aiosqlite.connect(self.db_path) as db:
+        """Persists a single torsion residue (numpy array) with its context.""" # type: ignore
+        async with aiosqlite.connect(self.db_path) as db: # type: ignore
             await db.execute(
                 "INSERT OR REPLACE INTO torsion_residues (id, residue_data, context_json) VALUES (?, ?, ?)",
                 (
@@ -189,8 +229,8 @@ class TorsionRegistry:
             logger.debug("Torsion residue saved: %s", residue_id)
 
     async def get_residue(self, residue_id: str) -> tuple[np.ndarray, dict[str, Any]] | None:
-        """Retrieves a torsion residue and its context."""
-        async with aiosqlite.connect(self.db_path) as db:
+        """Retrieves a torsion residue and its context.""" # type: ignore
+        async with aiosqlite.connect(self.db_path) as db: # type: ignore
             cursor = await db.execute("SELECT residue_data, context_json FROM torsion_residues WHERE id = ?", (residue_id,))
             row = await cursor.fetchone()
             if row:
@@ -200,8 +240,8 @@ class TorsionRegistry:
             return None
 
     async def prune_residues(self, max_residues: int, decay_factor: float = 0.1) -> int:
-        """Prunes oldest torsion residues if count exceeds max_residues."""
-        async with aiosqlite.connect(self.db_path) as db:
+        """Prunes oldest torsion residues if count exceeds max_residues.""" # type: ignore
+        async with aiosqlite.connect(self.db_path) as db: # type: ignore
             cursor = await db.execute("SELECT COUNT(*) FROM torsion_residues")
             count = (await cursor.fetchone())[0]
             if count > max_residues:
@@ -233,7 +273,7 @@ class SQLiteStateStore:
         self.conn.row_factory = sqlite3.Row
         self._initialize_schema()
 
-    async def initialize(self) -> None:
+    def initialize(self) -> None:
         """Parity method for AsyncStateStore initialization."""
         pass
 
@@ -300,6 +340,7 @@ class SQLiteStateStore:
                 (str(SCHEMA_VERSION),),
             )
             return
+        assert row is not None, "Schema version must exist or be created."
         stored_version = int(row["value"])
         if stored_version != SCHEMA_VERSION:
             raise RuntimeError(

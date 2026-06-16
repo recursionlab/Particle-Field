@@ -15,12 +15,13 @@ prints a QRFT hook block that can be pasted into any AI chat.
 from __future__ import annotations
 import asyncio
 import argparse
+import uuid
 import os
 import sys
 from pathlib import Path
 
 # Ensure package discovery if not installed in editable mode
-sys.path.append(str(Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 import re
 from collections.abc import Iterable
@@ -38,19 +39,6 @@ TOKEN_RE = re.compile(r"[a-z0-9]+", re.IGNORECASE)
 
 def tokenize(text: str) -> list[str]:
     return TOKEN_RE.findall(text.lower())
-
-@dataclass
-class TurnMetrics:
-    turn: int
-    phase_label: str
-    lagrangian: float
-    delta_psi: float
-    delta_xi: float
-    dominant_particle: str
-    particles: dict[str, float]
-    trajectory: str
-    next_move: str
-    text: str = ""
 
 @dataclass
 class LiveState:
@@ -97,6 +85,10 @@ async def analyze_turn(state: LiveState, message: str, max_history: int) -> Comp
         rc_dominant_particle = compile_result.dominant_particle
         rc_trajectory = compile_result.trajectory
         rc_next_move = compile_result.next_move
+        # Fallback values for metrics not directly in CompileResult
+        delta_psi = compile_result.confidence_score
+        delta_xi = abs(compile_result.lagrangian_l_d - (float(previous.get("recursion_depth", 0.0)) if previous else 0.0))
+        contradiction_cost = compile_result.glitchon_report.get("l_d_score", 0.0) if compile_result.glitchon_report else 0.0
         rc_confidence = compile_result.confidence_score
     except Exception as e:
         # Fallback to symbolic analysis if RC fails
@@ -107,15 +99,19 @@ async def analyze_turn(state: LiveState, message: str, max_history: int) -> Comp
         rc_trajectory = "Fallback: Compiler error"
         rc_next_move = "Investigate compiler logs."
         rc_confidence = 0.0
+        # Initialize fallback values for metrics
+        delta_psi = 0.0
+        delta_xi = 0.0
+        contradiction_cost = 0.0
 
     turn_number = len(state.turns) + 1
     
     # Use CompileResult directly for metrics
     metrics = CompileResult(
-        turn=turn_number,
+        run_id=f"live-{uuid.uuid4().hex[:12]}", # Generate a run_id
         text=message,
         tokens=tokens,
-        phase_label=label,
+        phase_label=rc_dominant_particle,
         delta_psi=round(delta_psi, 3),
         delta_xi=round(delta_xi, 3),
         contradiction_cost=round(contradiction_cost, 3),
@@ -148,7 +144,7 @@ async def analyze_turn(state: LiveState, message: str, max_history: int) -> Comp
             "collapse_risk": metrics.collapse_risk,
             "resonance_reward": metrics.resonance_reward,
             "stability_reward": metrics.stability_reward,
-            "lagrangian": metrics.lagrangian,
+            "lagrangian": metrics.lagrangian_l_d,
             "particles": {k: v for k, v in metrics.particles.items()}, # Ensure serializable
             "dominant_particle": metrics.dominant_particle,
             "trajectory": metrics.trajectory,
@@ -161,14 +157,14 @@ async def analyze_turn(state: LiveState, message: str, max_history: int) -> Comp
     state.turns = state.turns[-max_history:]
     return metrics
 
-
-def compact_particle_line(particles: dict[str, float]) -> str: # type: ignore
+def compact_particle_line(particles: list[Any]) -> str:
     if not particles:
         return "Neutral field"
-    return ", ".join(f"{name}={score:.2f}" for name, score in sorted(particles.items(), key=lambda item: item[1], reverse=True))
+    # Assuming particles are CompileResult.Particle objects
+    return ", ".join(f"{p.name}={p.score:.2f}" for p in sorted(particles, key=lambda p: p.score, reverse=True))
 
 
-def build_prompt_block(metrics: TurnMetrics, total_tension: float) -> str:
+def build_prompt_block(metrics: CompileResult, total_tension: float) -> str:
     return f"""QRFT/MRCOS HOOK OUTPUT
 Turn: {metrics.turn}
 Phase: {metrics.phase_label}
@@ -176,14 +172,14 @@ Symbolic Lagrangian L_t: {metrics.lagrangian:.3f}
 ΔΨ meaning drift: {metrics.delta_psi:.3f}
 ΔΞ recursion-depth change: {metrics.delta_xi:.3f}
 Dominant particle: {metrics.dominant_particle}
-Particle signatures: {compact_particle_line(metrics.particles)}
+Particle signatures: {compact_particle_line(metrics.particles)} # type: ignore
 Trajectory: {metrics.trajectory}
 Total field tension: {total_tension:.3f}
 Next move: {metrics.next_move}
 """.strip()
 
 
-def build_json(metrics: TurnMetrics, total_tension: float) -> str: # type: ignore
+def build_json(metrics: CompileResult, total_tension: float) -> str:
     payload = {
         "turn": metrics.turn,
         "phase": metrics.phase_label,

@@ -14,9 +14,10 @@ The central tenet of RealityCompiler is to **"hold contradiction open"** rather 
 *   **Stable Data Contracts:** Uses Pydantic schemas (`CompileRequest`, `CompileResult`) to ensure stable input and output formats, facilitating integration with dashboards, VS Code extensions, and other systems.
 *   **Event Sourcing:** A comprehensive event bus and store (`events.py`) provide a full audit trail, enabling replay, debugging, and detailed analysis of compilation runs.
 *   **Persistent State:** SQLite-backed storage (`state.py`) for anchors, ghost traces, runs, and metrics, ensuring data integrity and versioning.
-*   **Glitchon Detection & Fold Transitions:** Mechanisms to detect and manage "glitchons" (semantic instabilities) by triggering "fold transitions" (controlled reruns) to stabilize the semantic field.
-*   **Advanced Semantic Field Operations:** Incorporates concepts like Holographic Bulk Transformation, Möbius Transformations, Clifford Scaling Morphisms, G2 Braid Stabilizers, and Lagrangian dynamics to model and analyze meaning.
-*   **Observability & Diagnostics:** Provides detailed metrics, semantic photons, FEP+ Reality Axis routing, and various quality checks (e.g., Associator Norm, Maslov Gap, Bianchi Defect) to monitor semantic field consistency and stability.
+*   **Glitchon Detection & Fold Transitions:** Detects semantic instabilities via Bayesian Surprise and triggers "fold transitions" to stabilize the field.
+*   **Geometric Field Operations:** Implements Ricci Flow for smoothing, Morse Theory for attractor mining, and Symplectic Mapping for meaning energy conservation.
+*   **Topologically Protected Gluing:** Replaces RAG with a Grothendieck Topos engine to ensure local insights are functorially coupled to the global base ($H^1=0$).
+*   **Relational Identity**: Implements Yoneda Embedding to define concepts by their relationships rather than static essences.
 
 ## 🏗️ Project Structure
 
@@ -60,9 +61,10 @@ The ultimate goal is **Autopoietic Closure**—where the recursion generates the
 
 ## 🛠️ Experimental Features (Alpha)
 
-*   **Sedenion Mapping:** Detect zero-divisor contradictions in 16-dimensional space (`field/mapping.py`).
-*   **Möbius Relational Rotations:** Relational primitives as $SO(2)$ rotations on the complex sphere.
-*   **H1 Cohomology Checks:** Detecting high-order torsors (logical "knots") in the memory lattice.
+*   **Ricci Flow Normalization**: Normalizes manifold curvature to eliminate UV confusion spikes.
+*   **Morse Theory Peak-Tracing**: Identifies critical points in the distinction field for K-mining.
+*   **Symplectic Flow**: Treats meaning as a conserved quantity in a Hamiltonian system.
+*   **Autopoietic Self-Hosting**: The OS begins to monitor and update its own `settings.yaml`.
 
 ## 🧪 How to Explore the Draft
 

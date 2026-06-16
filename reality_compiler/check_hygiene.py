@@ -5,18 +5,19 @@ from pathlib import Path
 ALLOWED_ROOT_FILES = {
     "README.md",
     "pyproject.toml",
-    "mcp.json",
+    "mcp.json", # MCP server config
     "AGENTS.md",
     "math_spec.md",
     ".gitignore",
     ".pre-commit-config.yaml",
     "LICENSE",
-    "settings.yaml", # Explicitly allowed
+    "settings.yaml", # Main system configuration
+    "pytest.ini",
 }
 
 FORBIDDEN_EXTENSIONS = {".tmp", ".json", ".log"}
 
-def main():
+def main() -> None:
     root = Path(".")
     violations = []
     for item in root.iterdir():

@@ -72,13 +72,23 @@ async def run_market_comparison():
     print("-" * 65)
 
     # Properly initialize RealityCompilerConfig
-    config = RealityCompilerConfig(
+    config = RealityCompilerConfig( # type: ignore
+        alpha_val=0.1,
+        beta_val=0.5,
+        gamma_val=0.8,
+        theta_val=1.0,
+        eta_val=0.3,
+        coherence_proxy=100.0,
+        spectral_dimension=0.5,
+        logic_tax=137,
+        maslov_index=0.875,
+        z120_stabilizer_order=120,
+        lacunon_density=1/43,
         db_path=":memory:", 
-        alpha_val=0.1, 
-        beta_val=0.5, 
-        gamma_val=0.8, 
-        theta_val=1.0, 
-        eta_val=0.3
+        max_memory_anchors=1000,
+        recursion_limit=10,
+        random_seed=42,
+        daemon_poll_ms=10,
     )
     compiler = RealityCompiler(config)
     await compiler.initialize()
@@ -154,5 +164,10 @@ async def run_market_comparison():
 
 if __name__ == "__main__":
     print("Starting Market-Viability Benchmark (RealityCompiler vs. SOTA Baselines)")
-    asyncio.run(run_market_comparison()) # type: ignore
-    asyncio.run(benchmark_tension_absorption(RealityCompiler(RealityCompilerConfig(db_path=":memory:")))) # type: ignore
+    asyncio.run(run_market_comparison())
+    
+    # Initialize a separate compiler for tension absorption benchmark
+    tension_config = RealityCompilerConfig(db_path=":memory:", **RealityCompilerConfig().model_dump(exclude={'db_path'}))
+    tension_compiler = RealityCompiler(tension_config)
+    asyncio.run(tension_compiler.initialize())
+    asyncio.run(benchmark_tension_absorption(tension_compiler))

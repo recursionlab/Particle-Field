@@ -23,20 +23,21 @@ import sys
 from pathlib import Path
 
 # Ensure package discovery if not installed in editable mode
-sys.path.append(str(Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 import re
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field # type: ignore
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from mcp.server.fastmcp import FastMCP
 
 from reality_compiler.compiler import RealityCompiler
 from reality_compiler.config import RealityCompilerConfig
 from reality_compiler.schemas import CompileRequest, CompileResult
+from reality_compiler.state import AsyncStateStore
 from reality_compiler.serialization import dumps_json, load_json, save_json
 
 # Configure structured logging
@@ -189,7 +190,10 @@ _compiler_instance: Optional[RealityCompiler] = None
 async def get_compiler_instance() -> RealityCompiler:
     global _compiler_instance
     if _compiler_instance is None:
-        config = RealityCompilerConfig(db_path="data/qrft_mcp_state.db")
+        config = RealityCompilerConfig(
+            db_path="data/qrft_mcp_state.db",
+            **RealityCompilerConfig().model_dump(exclude={'db_path'}) # Provide all required fields
+        )
         _compiler_instance = RealityCompiler(config)
         await _compiler_instance.initialize()
     return _compiler_instance
@@ -251,8 +255,9 @@ async def qrft_analyze_turn(message: str, reset: bool = False, return_json: bool
         state_file = _state_path_from_env("qrft_mcp_state.json")
         if reset:
             # AsyncStateStore cleanup
-            await compiler.store.initialize()
-            await (await compiler.store.connection()).execute("DELETE FROM runs") # Example reset
+            await compiler.store.initialize() # type: ignore
+            async with compiler.store.connection() as db: # type: ignore
+                await db.execute("DELETE FROM runs") # Example reset
             if state_file.exists():
                 state_file.unlink()
             return dumps_json({"summary": "QRFT/MRCOS state reset successfully.", "turn": 1})
@@ -262,7 +267,7 @@ async def qrft_analyze_turn(message: str, reset: bool = False, return_json: bool
         
         # Retrieve last 3 anchors to inform the bias (Historical Identity)
         history = await compiler.store.list_anchors(limit=3)
-        if history:
+        if history: # type: ignore
             logger.info(f"Retrieved {len(history)} anchors for historical identity bias.")
 
         result: CompileResult = await compiler.compile_reality(

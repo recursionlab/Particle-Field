@@ -1,7 +1,8 @@
 import numpy as np
+from typing import Any
 
 
-def reality_encoder(obj):
+def reality_encoder(obj: Any) -> Any:
     """
     Ensures 'Spectral Rigidity' by resolving NumPy UV singularities.
     Ensures all artifacts are traversable across the 4D Reality Axis.

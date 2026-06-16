@@ -14,10 +14,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from reality_compiler.operators.algebra import (
-    BirkhoffFactorization,
     FormalOperator,
-    G2BraidStabilizer,
     RadonTransform,
+)
+from reality_compiler.operators.topological import (
+    BirkhoffFactorization,
+    G2BraidStabilizer,
 )
 
 
