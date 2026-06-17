@@ -1,6 +1,6 @@
 import contextlib
 import logging
-from abc import ABC, abstractmethod
+from abc import ABC
 from collections.abc import Callable, Iterator
 from typing import Any, TypeVar, Union, cast
 
@@ -9,7 +9,7 @@ import numpy.typing as npt
 from pydantic import TypeAdapter, ValidationError
 
 from reality_compiler.field.torsion import TorsionTensor
-from reality_compiler.operator_meta import OperatorMeta, register_operator
+from reality_compiler.operator_meta import OperatorMeta
 
 logger = logging.getLogger("reality_compiler.operators.algebra")
 
@@ -517,11 +517,11 @@ class TrialityAutomorphism(FormalOperator[Any, Any]):
         """
         dim = 16
         shear = np.zeros((dim, dim), dtype=np.float64)
-        
+
         # Diagonal: Identity with Logic Tax scaling
         for i in range(dim):
             shear[i, i] = 1.0 + self.shear_magnitude * (i + 1) / dim
-        
+
         # Non-normal shear: strictly upper-triangular nilpotent component
         # This breaks the triality symmetry by creating directional flow
         primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]
@@ -531,13 +531,13 @@ class TrialityAutomorphism(FormalOperator[Any, Any]):
                 distance = j - i
                 prime_factor = primes[i] * primes[j] / (primes[0] * primes[-1])
                 shear[i, j] = self.shear_magnitude * prime_factor / (distance ** 1.5)
-        
+
         # Add a cyclic component to enforce triality rotation between subalgebras
         # Map indices 0-7 -> 8-15 -> mixed -> 0-7
         for i in range(8):
             j = (i + 8) % 16
             shear[i, j] += self.shear_magnitude * 0.5
-        
+
         # Verify non-normality: shear @ shear.T != shear.T @ shear
         # This is the mathematical signature of the Logic Tax
         return shear
@@ -548,28 +548,28 @@ class TrialityAutomorphism(FormalOperator[Any, Any]):
     def _apply_triality(self, state: Any) -> Any:
         if not isinstance(state, np.ndarray):
             return state
-        
+
         # Handle both 16D (Sedenion) and 32D (Trigintaduonion) cases
         if state.size == 16:
             # Apply the non-normal shear matrix
             result = self._shear_matrix @ state
-            
+
             # Add the Logic Tax perturbation: non-uniform asymmetry using prime-indexed perturbations
             asymmetry = np.zeros_like(state)
             primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]
             for i, p in enumerate(primes[: state.size]):
                 asymmetry[i] = state[i] * self.shear_magnitude * (p / 100.0)
-            
+
             result = result + asymmetry
-            
+
             # Normalize to preserve magnitude (projective geometry)
             norm = np.linalg.norm(result)
             if norm > 1e-15:
                 result = result / norm
-            
+
             return result
-        
-        elif state.size == 32:
+
+        if state.size == 32:
             # For 32D Trigintaduonion, apply shear to each 16D Sedenion sub-block
             result = state.copy()
             # First 16D block
@@ -577,12 +577,12 @@ class TrialityAutomorphism(FormalOperator[Any, Any]):
             # Second 16D block with phase shift
             phase_shifted = state[16:] * np.exp(1j * np.pi / 8) if np.iscomplexobj(state[16:]) else state[16:]
             result[16:] = self._apply_triality(phase_shifted)
-            
+
             norm = np.linalg.norm(result)
             if norm > 1e-15:
                 result = result / norm
             return result
-        
+
         return state
 
     def verify_non_normality(self) -> dict[str, float]:
@@ -609,26 +609,35 @@ class TrialityAutomorphism(FormalOperator[Any, Any]):
         """
         Return projection matrices for the three 8D associative subalgebras
         of the Sedenion manifold.
+        
+        The three subalgebras are:
+        1. First Octonion: indices 0-7
+        2. Second Octonion: indices 8-15
+        3. Triality-rotated: diagonal embedding mixing both (indices 0-7 and 8-15 paired)
         """
         dim = 16
         projections = {}
-        
+
         # Subalgebra 1: First Octonion (indices 0-7)
         P1 = np.zeros((dim, dim))
         P1[:8, :8] = np.eye(8)
         projections["subalgebra_1"] = P1
-        
+
         # Subalgebra 2: Second Octonion (indices 8-15)
         P2 = np.zeros((dim, dim))
         P2[8:, 8:] = np.eye(8)
         projections["subalgebra_2"] = P2
-        
-        # Subalgebra 3: Triality-rotated (mixed indices)
+
+        # Subalgebra 3: Triality-rotated - diagonal embedding of both octonions
+        # This is a proper projection: maps (x, y) -> (x, x) in the paired basis
         P3 = np.zeros((dim, dim))
         for i in range(8):
-            P3[i, (i + 8) % 16] = 1.0
+            P3[i, i] = 0.5
+            P3[i, i + 8] = 0.5
+            P3[i + 8, i] = 0.5
+            P3[i + 8, i + 8] = 0.5
         projections["subalgebra_3"] = P3
-        
+
         return projections
 
 
@@ -672,3 +681,74 @@ def create_determinator_operators(dimension: int = 4) -> dict[str, FormalOperato
 def asymmetry_injection(op: FormalOperator[Any, Any]) -> FormalOperator[Any, Any]:
     """Placeholder for asymmetry injection."""
     return op
+
+
+# Function metadata (assigned after function definitions)
+hopf_algebraic_merge._meta = OperatorMeta(
+    name="hopf_algebraic_merge",
+    display_name="Hopf Algebraic Merge",
+    domain="FormalOperator, FormalOperator, Any",
+    codomain="tuple[Any, float]",
+    description="Synthesizes two operators via coproduct; measures semantic shear via commutator gap",
+    category="algebraic",
+    version="0.1.0",
+    author="RealityCompiler Team",
+    dependencies=["DefaultOperator"],
+    aliases=["hopf_merge", "merge"],
+    tags=["algebraic", "hopf", "coproduct", "shear"],
+    examples=["shear, merged = hopf_algebraic_merge(op1, op2, state)"],
+    mathematical_definition=None,
+    stability_notes="Returns average if shear <= 0.5; otherwise returns merged operator result"
+)
+
+create_determinator_operators._meta = OperatorMeta(
+    name="create_determinator_operators",
+    display_name="Create Determinator Operators",
+    domain="int (dimension)",
+    codomain="dict[str, FormalOperator[float, float]]",
+    description="Factory for the core Meta-Parameters as strictly typed FormalOperators",
+    category="algebraic",
+    version="0.1.0",
+    author="RealityCompiler Team",
+    dependencies=["DefaultOperator"],
+    aliases=["determinator_factory", "create_operators"],
+    tags=["algebraic", "factory", "determinator", "meta_parameters"],
+    examples=["ops = create_determinator_operators(dimension=4)"],
+    mathematical_definition=None,
+    stability_notes="Creates Alpha, Beta, Gamma, Theta, Eta with identity kernel"
+)
+
+asymmetry_injection._meta = OperatorMeta(
+    name="asymmetry_injection",
+    display_name="Asymmetry Injection",
+    domain="FormalOperator",
+    codomain="FormalOperator",
+    description="Placeholder for asymmetry injection into operators",
+    category="algebraic",
+    version="0.1.0",
+    author="RealityCompiler Team",
+    dependencies=[],
+    aliases=["asymmetry", "inject_asymmetry"],
+    tags=["algebraic", "asymmetry", "injection"],
+    examples=["op = asymmetry_injection(op)"],
+    mathematical_definition=None,
+    stability_notes="Currently returns operator unchanged (placeholder)"
+)
+
+
+# Register all operators with _meta attribute
+from reality_compiler.operator_meta import register_operator
+
+# Class-based operators
+register_operator(DefaultOperator._meta)
+register_operator(OperatorRegistry._meta)
+register_operator(RadonTransform._meta)
+register_operator(HeckeOperator._meta)
+register_operator(MöbiusRegistry._meta)
+register_operator(MobiusTransform._meta)
+register_operator(TrialityAutomorphism._meta)
+
+# Function-based operators (assigned to _meta attribute)
+register_operator(hopf_algebraic_merge._meta)
+register_operator(create_determinator_operators._meta)
+register_operator(asymmetry_injection._meta)

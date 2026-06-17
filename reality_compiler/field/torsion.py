@@ -4,6 +4,8 @@ import numpy as np
 import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from reality_compiler.operator_meta import OperatorMeta
+
 
 class TorsionTensor(BaseModel):
     """
@@ -63,3 +65,27 @@ class TorsionTensor(BaseModel):
         # Hamiltonian-based triple product contraction: Tr(T * u * v * w)
         # This gives Trace(T @ u @ v @ w) which for T=2I, u=v=w=I gives Trace(2I) = 2*dim
         return float(np.trace(self.matrix @ u @ v @ w).real)
+
+
+# Register operator metadata (defined after class to avoid Pydantic field conflict)
+TorsionTensor._meta = OperatorMeta(
+    name="TorsionTensor",
+    display_name="Torsion Tensor",
+    domain="NDArray[float64]",
+    codomain="TorsionTensor",
+    description="Hermitian tensor representing semantic shear state with physical invariants validation",
+    category="algebraic",
+    version="0.1.0",
+    author="RealityCompiler Team",
+    dependencies=[],
+    aliases=["torsion", "torsion_tensor", "semantic_shear"],
+    tags=["algebraic", "torsion", "hermitian", "semantic_shear"],
+    examples=["tensor = TorsionTensor(matrix=np.eye(32))", "radius = tensor.spectral_radius()"],
+    mathematical_definition=None,
+    stability_notes="Enforces Hermitian constraint; square matrix required"
+)
+
+# Register all operators with _meta attribute
+from reality_compiler.operator_meta import register_operator
+
+register_operator(TorsionTensor._meta)

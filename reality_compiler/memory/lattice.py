@@ -12,13 +12,12 @@ Relate and Locate serve as Geometric Soldering Forms that identify the tangent
 spaces of emergent results with the underlying model geometry.
 """
 
-import logging
 import uuid
 from typing import Any
 
 import numpy as np
 
-logger = logging.getLogger("reality_compiler.memory.lattice")
+from reality_compiler.operator_meta import OperatorMeta
 
 
 class MemoryLattice:
@@ -28,12 +27,29 @@ class MemoryLattice:
     The 4 Anchors:
     - Tag: Fuzzy semantic tag (local morphism)
     - Track: Weight of meaning / What/Why (local morphism)
-    - Relate: Relational weight / Global gravity (Geometric Soldering Form)
-    - Locate: GPS index coordinate (Geometric Soldering Form)
+    - Relate: Relational Weight / Global Gravity (Geometric Soldering Form)
+    - Locate: GPS Index Coordinate (Geometric Soldering Form)
 
     Additionally stores residual torsion from RecursiveCollapse events
     as Associator Failure signatures for Adelic Gluing.
     """
+
+    _meta = OperatorMeta(
+        name="MemoryLattice",
+        display_name="Memory Lattice",
+        domain="dict[str, Any]",
+        codomain="MemoryLattice",
+        description="LRU-bounded persistence substrate with 4 Anchors of Meaning (Tag, Track, Relate, Locate)",
+        category="memory",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["memory_lattice", "memory"],
+        tags=["memory", "lattice", "lru", "anchors", "anchors_of_meaning"],
+        examples=["lattice = MemoryLattice()", "lattice.anchor('tag', 'why', 1.0, 'coord')"],
+        mathematical_definition=None,
+        stability_notes="LRU eviction with torsion storage; bounded by max_memory"
+    )
 
     def __init__(self, max_anchors: int = 1000):
         self._max_memory = max_anchors
@@ -131,3 +147,9 @@ class MemoryLattice:
     def anchors(self) -> dict[str, dict[str, Any]]:
         """Read-only access to all anchors."""
         return dict(self._memory_lattice)
+
+
+# Register all operators with _meta attribute
+from reality_compiler.operator_meta import register_operator
+
+register_operator(MemoryLattice._meta)

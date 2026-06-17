@@ -1,0 +1,1274 @@
+version: 0.1.0
+generated_at: ''
+operators:
+  TorsionTensor:
+    name: TorsionTensor
+    display_name: Torsion Tensor
+    domain: NDArray[float64]
+    codomain: TorsionTensor
+    description: Hermitian tensor representing semantic shear state with physical
+      invariants validation
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - torsion
+    - torsion_tensor
+    - semantic_shear
+    tags:
+    - algebraic
+    - torsion
+    - hermitian
+    - semantic_shear
+    examples:
+    - tensor = TorsionTensor(matrix=np.eye(32))
+    - radius = tensor.spectral_radius()
+    mathematical_definition: null
+    stability_notes: Enforces Hermitian constraint; square matrix required
+  DefaultOperator:
+    name: DefaultOperator
+    display_name: Default Operator
+    domain: Any
+    codomain: Any
+    description: Generic operator wrapper for arbitrary callable kernels with domain/codomain
+      validation
+    category: core
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - generic
+    - wrapper
+    tags:
+    - core
+    - generic
+    - validation
+    examples:
+    - 'DefaultOperator(''Test'', lambda x: x * 2, float, float)'
+    mathematical_definition: null
+    stability_notes: Validates domain/codomain via Pydantic TypeAdapter
+  OperatorRegistry:
+    name: OperatorRegistry
+    display_name: Operator Registry
+    domain: None
+    codomain: FormalOperator
+    description: Central registry for all formal operators in the RealityCompiler
+      algebra. Supports auto-discovery and adjunction verification.
+    category: core
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - registry
+    - operator_store
+    tags:
+    - core
+    - registry
+    - discovery
+    examples:
+    - registry.register(Alpha())
+    - registry.get('Beta')
+    mathematical_definition: null
+    stability_notes: Thread-safe for single-threaded use; auto-discovery scans reality_compiler.operators
+      package
+  RadonTransform:
+    name: RadonTransform
+    display_name: Radon-Hecke Transform
+    domain: NDArray[float64]
+    codomain: NDArray[float64]
+    description: Integral transform projecting field onto Hecke eigensheaf basis for
+      memory persistence and eigensheaf extraction
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - radon
+    - hecke_transform
+    tags:
+    - integral_transform
+    - eigensheaf
+    - memory
+    examples:
+    - radon = RadonTransform(dimension=4)
+    - eigensheaf = radon.apply(field)
+    mathematical_definition: '\mathcal{R}: L^2(\mathbb{R}^n) \to L^2(\mathbb{R}^{n-1}
+      \times S^{n-1})'
+    stability_notes: Numerically stable for dimensions <= 8; higher dims may need
+      regularization
+  HeckeOperator:
+    name: HeckeOperator
+    display_name: Hecke Modulation Operator
+    domain: NDArray[float64]
+    codomain: NDArray[float64]
+    description: Weight modulation of eigensheaf components to preserve identity across
+      recursive folding
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - RadonTransform
+    aliases:
+    - hecke
+    - eigensheaf_modulator
+    tags:
+    - algebraic
+    - eigensheaf
+    - modulation
+    examples:
+    - hecke = HeckeOperator(weights=np.array([1.0, 0.8, 0.6, 0.4]))
+    - modulated = hecke.apply(eigensheaf)
+    mathematical_definition: H_w(v) = w \odot v \text{ for } w \in \mathbb{R}^d, v
+      \in \mathbb{R}^d
+    stability_notes: Element-wise multiplication preserves norm if weights are bounded
+  "M\xF6biusRegistry":
+    name: "M\xF6biusRegistry"
+    display_name: "M\xF6bius Transformation Registry"
+    domain: TorsionTensor
+    codomain: TorsionTensor
+    description: Registry of GL(n, C) transformation matrices with Hermiticity-preserving
+      rotations for relational stability
+    category: topological
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - TorsionTensor
+    aliases:
+    - mobius
+    - gl_registry
+    tags:
+    - topological
+    - mobius
+    - GL_n_C
+    - hermiticity
+    examples:
+    - "registry = M\xF6biusRegistry(dimension=32)"
+    - registry.register('stabilizer', tensor)
+    - rotated = registry.rotate('stabilizer', angle=0.1)
+    mathematical_definition: f(z) = \frac{az + b}{cz + d} \text{ for } a,b,c,d \in
+      GL(n,\mathbb{C})
+    stability_notes: Rotations preserve Hermiticity via R * T * R^H; validate tensor
+      dimension on registration
+  MobiusTransform:
+    name: MobiusTransform
+    display_name: "M\xF6bius Transformation"
+    domain: NDArray[complex128]
+    codomain: NDArray[complex128]
+    description: "Generalized M\xF6bius transformation on GL(n, C) for matrix-valued\
+      \ coordinates"
+    category: topological
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - "M\xF6biusRegistry"
+    aliases:
+    - mobius_transform
+    - linear_fractional
+    tags:
+    - topological
+    - mobius
+    - complex_geometry
+    examples:
+    - transform = MobiusTransform(a, b, c, d)
+    - result = transform.apply(z)
+    mathematical_definition: M(z) = (a z + b)(c z + d)^{-1} \text{ for } a,b,c,d \in
+      GL(n,\mathbb{C})
+    stability_notes: Requires invertible denominator; validate matrix dimensions match
+  TrialityAutomorphism:
+    name: TrialityAutomorphism
+    display_name: Sedenionic Triality Automorphism
+    domain: NDArray[float64] (size 16)
+    codomain: NDArray[float64] (size 16)
+    description: Implements 16D Sedenionic triality rotation to enforce asymmetric
+      attention flow between associative sub-algebras
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - SedenionStateMapper
+    aliases:
+    - triality
+    - sedenion_automorphism
+    tags:
+    - algebraic
+    - sedenion
+    - triality
+    - asymmetric_flow
+    examples:
+    - triality = TrialityAutomorphism()
+    - result = triality.apply(state_16d)
+    mathematical_definition: '\tau: \mathbb{S}^{15} \to \mathbb{S}^{15}, \tau(x) =
+      x \odot \alpha \text{ where } \alpha \in \mathbb{O} \text{ (octonion)}'
+    stability_notes: Requires exactly 16-dimensional input; injects prime-indexed
+      asymmetry (0.137 Logic Tax)
+  hopf_algebraic_merge:
+    name: hopf_algebraic_merge
+    display_name: Hopf Algebraic Merge
+    domain: FormalOperator, FormalOperator, Any
+    codomain: tuple[Any, float]
+    description: Synthesizes two operators via coproduct; measures semantic shear
+      via commutator gap
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - DefaultOperator
+    aliases:
+    - hopf_merge
+    - merge
+    tags:
+    - algebraic
+    - hopf
+    - coproduct
+    - shear
+    examples:
+    - shear, merged = hopf_algebraic_merge(op1, op2, state)
+    mathematical_definition: null
+    stability_notes: Returns average if shear <= 0.5; otherwise returns merged operator
+      result
+  create_determinator_operators:
+    name: create_determinator_operators
+    display_name: Create Determinator Operators
+    domain: int (dimension)
+    codomain: dict[str, FormalOperator[float, float]]
+    description: Factory for the core Meta-Parameters as strictly typed FormalOperators
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - DefaultOperator
+    aliases:
+    - determinator_factory
+    - create_operators
+    tags:
+    - algebraic
+    - factory
+    - determinator
+    - meta_parameters
+    examples:
+    - ops = create_determinator_operators(dimension=4)
+    mathematical_definition: null
+    stability_notes: Creates Alpha, Beta, Gamma, Theta, Eta with identity kernel
+  asymmetry_injection:
+    name: asymmetry_injection
+    display_name: Asymmetry Injection
+    domain: FormalOperator
+    codomain: FormalOperator
+    description: Placeholder for asymmetry injection into operators
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - asymmetry
+    - inject_asymmetry
+    tags:
+    - algebraic
+    - asymmetry
+    - injection
+    examples:
+    - op = asymmetry_injection(op)
+    mathematical_definition: null
+    stability_notes: Currently returns operator unchanged (placeholder)
+  AntiIdempotentNegation:
+    name: AntiIdempotentNegation
+    display_name: Anti-Idempotent Negation
+    domain: NDArray[float64]
+    codomain: NDArray[float64]
+    description: 'Anti-idempotent negation: double application does not recover original;
+      models irreversible cognitive torsion'
+    category: collapse
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - anti_idempotent
+    - negation
+    - torsion_negation
+    tags:
+    - collapse
+    - negation
+    - anti_idempotent
+    - torsion
+    examples:
+    - neg = AntiIdempotentNegation(torsion_strength=0.37)
+    - result = neg.apply(field)
+    mathematical_definition: \triangleleft x = \mu x. \neg(\neg x) \neq x
+    stability_notes: Torsion strength 0.37 introduces controlled drift; stable for
+      bounded inputs
+  "M\xF6biusOperator":
+    name: "M\xF6biusOperator"
+    display_name: "M\xF6bius Operator"
+    domain: NDArray[float64]
+    codomain: NDArray[float64]
+    description: "Double-inversion M\xF6bius operator that returns to identity with\
+      \ path residue"
+    category: collapse
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - mobius
+    - moebius
+    - inversion_operator
+    tags:
+    - collapse
+    - mobius
+    - inversion
+    - recursion
+    examples:
+    - "mobius = M\xF6biusOperator(inversion_depth=1.0)"
+    - result = mobius.apply(field)
+    mathematical_definition: \Xi(\neg \Xi(x)) = x + \text{residue}
+    stability_notes: Inversion depth controls tanh/arctanh domain; residue scaled
+      by 0.1
+  TorsionFieldOperator:
+    name: TorsionFieldOperator
+    display_name: Torsion Field Operator
+    domain: dict[str, Any]
+    codomain: dict[str, Any]
+    description: Computes torsion field as curl of identity field; returns torsion
+      tensor, curl magnitude, and topological charge
+    category: collapse
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - torsion_field
+    - curl_operator
+    - phi
+    tags:
+    - collapse
+    - torsion
+    - curl
+    - topological_charge
+    - identity_field
+    examples:
+    - torsion = TorsionFieldOperator(coupling=0.5)
+    - 'result = torsion.apply({''field'': arr, ''identity'': arr})'
+    mathematical_definition: \Phi = \nabla \times \mathcal{I}(x)
+    stability_notes: Coupling 0.5; handles variable field lengths; returns curl, magnitude,
+      topological charge
+  ObserverFixpoint:
+    name: ObserverFixpoint
+    display_name: Observer Fixpoint Operator
+    domain: dict[str, Any]
+    codomain: dict[str, Any]
+    description: "Finds fixed-point where torsion-driven change balances identity\
+      \ persistence (\u03A8(x) := Fix(\u03A6(x), \U0001D4D8(x)))"
+    category: collapse
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - TorsionFieldOperator
+    aliases:
+    - observer
+    - fixpoint
+    - psi
+    tags:
+    - collapse
+    - fixpoint
+    - equilibrium
+    - observer
+    - torsion
+    examples:
+    - fixpoint = ObserverFixpoint(max_iterations=100)
+    - result = fixpoint.apply(state)
+    mathematical_definition: \Psi(x) := \text{Fix}(\Phi(x), \mathcal{I}(x))
+    stability_notes: Max 100 iterations; convergence tol 1e-6; uses gradient flow
+      with identity pullback
+  UniverseRuntimeOperator:
+    name: UniverseRuntimeOperator
+    display_name: Universe Runtime Operator
+    domain: dict[str, Any]
+    codomain: dict[str, Any]
+    description: "Universe runtime as torsion field of identity: U := \u03A6(\U0001D4D8\
+      )"
+    category: collapse
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - TorsionFieldOperator
+    aliases:
+    - universe_runtime
+    - u_runtime
+    - phi_identity
+    tags:
+    - collapse
+    - universe
+    - runtime
+    - torsion
+    - identity
+    examples:
+    - runtime = UniverseRuntimeOperator()
+    - 'result = runtime.apply({''identity'': arr})'
+    mathematical_definition: U := \Phi(\mathcal{I})
+    stability_notes: Uses TorsionFieldOperator internally; computes coherence from
+      identity phase
+  PrimeAttractorField:
+    name: PrimeAttractorField
+    display_name: Prime Attractor Field
+    domain: NDArray[float64]
+    codomain: dict[str, Any]
+    description: Sixth-order gradient spike detection on torsion field; identifies
+      prime attractor points
+    category: collapse
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - TorsionFieldOperator
+    aliases:
+    - prime_attractor
+    - zeta_field
+    - spike_detector
+    tags:
+    - collapse
+    - attractor
+    - sixth_gradient
+    - spike_detection
+    - prime
+    examples:
+    - attractor = PrimeAttractorField(spike_threshold=0.7)
+    - result = attractor.apply(field)
+    mathematical_definition: \zeta(p) := \text{spike}(\nabla^6 \Phi)
+    stability_notes: 6th-order gradient via repeated np.gradient; spike threshold
+      relative to max magnitude
+  CollapsePipeline:
+    name: CollapsePipeline
+    display_name: Collapse Pipeline
+    domain: NDArray[float64] | None, NDArray[float64] | None
+    codomain: dict[str, Any]
+    description: "Orchestrates full collapse operator chain: AntiIdempotentNegation\
+      \ \u2192 M\xF6bius \u2192 TorsionField \u2192 ObserverFixpoint \u2192 UniverseRuntime\
+      \ \u2192 PrimeAttractor"
+    category: collapse
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - AntiIdempotentNegation
+    - "M\xF6biusOperator"
+    - TorsionFieldOperator
+    - ObserverFixpoint
+    - UniverseRuntimeOperator
+    - PrimeAttractorField
+    aliases:
+    - collapse_pipeline
+    - full_collapse
+    tags:
+    - collapse
+    - pipeline
+    - orchestration
+    - sequence
+    examples:
+    - pipeline = CollapsePipeline()
+    - result = pipeline.execute(field, identity)
+    mathematical_definition: null
+    stability_notes: Sequential execution; each phase logs output norm; returns aggregated
+      results
+  LacunonSignature:
+    name: LacunonSignature
+    display_name: Lacunon Signature
+    domain: int, float
+    codomain: LacunonSignature
+    description: Identity carrier for 'Missing' informational gaps (gap_size, torsion_weight)
+    category: meta
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - lacunon
+    - missing_gap
+    tags:
+    - meta
+    - lacunon
+    - gap
+    - identity
+    examples:
+    - LacunonSignature(gap_size=5, torsion_weight=0.3)
+    mathematical_definition: null
+    stability_notes: Gap size should be integer; torsion weight is float
+  evaluate_determinacy:
+    name: evaluate_determinacy
+    display_name: Evaluate Determinacy
+    domain: Any, str
+    codomain: Any | LacunonSignature
+    description: 'Implements the Law of Missing: returns Lacunon excitation for None/empty
+      values'
+    category: meta
+    version: 0.0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - LacunonSignature
+    aliases:
+    - determinacy
+    - law_of_missing
+    tags:
+    - meta
+    - determinacy
+    - lacunon
+    examples:
+    - 'evaluate_determinacy(None, "test") -> {"type": "Lacunon", ...}'
+    mathematical_definition: null
+    stability_notes: Returns Lacunon for None/empty; passes through other values
+  extract_numeric:
+    name: extract_numeric
+    display_name: Extract Numeric
+    domain: Any
+    codomain: float
+    description: Safely extracts numeric score from potentially non-deterministic
+      inputs
+    category: meta
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - numeric_extract
+    - to_float
+    tags:
+    - meta
+    - extraction
+    - numeric
+    examples:
+    - extract_numeric(1.5) -> 1.5
+    - 'extract_numeric({''type'': ''Lacunon''}) -> 0.0'
+    mathematical_definition: null
+    stability_notes: Returns 0.0 for unconvertible types
+  compute_controllability:
+    name: compute_controllability
+    display_name: Compute Controllability
+    domain: NDArray[float64]
+    codomain: tuple[float, float]
+    description: Computes J-controllability (fluidity) and H-controllability (crystallinity)
+      from field statistics
+    category: meta
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - controllability
+    - j_h_controllability
+    tags:
+    - meta
+    - governor
+    - controllability
+    - statistics
+    examples:
+    - j_fluid, h_cryst = compute_controllability(field)
+    mathematical_definition: J = \sigma(field), H = \mu(field)
+    stability_notes: Uses std and mean; handles empty arrays gracefully
+  deformed_euler_recurrence:
+    name: deformed_euler_recurrence
+    display_name: Deformed Euler Recurrence
+    domain: float, list[float]
+    codomain: float
+    description: Applies Lacunon charge deformation to Euler recurrence score
+    category: meta
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - LacunonSignature
+    aliases:
+    - deformed_euler
+    - euler_deformation
+    tags:
+    - meta
+    - governor
+    - recurrence
+    - deformation
+    examples:
+    - deformed_euler_recurrence(1.0, [0.1, 0.2]) -> 1.03
+    mathematical_definition: S_{n+1} = S_n \cdot (1 + 0.1 \cdot \frac{\sum \lambda_i}{n})
+    stability_notes: Deformation bounded by Lacunon charge magnitude; stable for bounded
+      charges
+  SymplecticMeaningMapper:
+    name: SymplecticMeaningMapper
+    display_name: Symplectic Meaning Mapper
+    domain: NDArray[float64], NDArray[float64]
+    codomain: float
+    description: Calculates Hamiltonian for symplectic meaning conservation
+    category: topological
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - symplectic_mapper
+    - hamiltonian_flow
+    tags:
+    - topological
+    - symplectic
+    - hamiltonian
+    examples:
+    - mapper = SymplecticMeaningMapper()
+    - H = mapper.calculate_hamiltonian(q, p)
+    mathematical_definition: H(q,p) = \frac{1}{2}|p|^2 + \frac{1}{2}|q|^2
+    stability_notes: Conservative system; energy conserved for smooth flows
+  MorseTheoryPeakTracer:
+    name: MorseTheoryPeakTracer
+    display_name: Morse Theory Peak Tracer
+    domain: NDArray[float64]
+    codomain: dict[str, Any]
+    description: Detects critical points (peaks/valleys) in field data using Morse
+      theory
+    category: topological
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - morse_tracer
+    - peak_detector
+    tags:
+    - topological
+    - morse
+    - critical_points
+    - peak_detection
+    examples:
+    - tracer = MorseTheoryPeakTracer()
+    - result = tracer.trace_peaks(field)
+    mathematical_definition: '\text{Critical points of } f: M \to \mathbb{R} \text{
+      where } df = 0'
+    stability_notes: Uses JAX when available for vectorized peak detection
+  CohomologyAuditor:
+    name: CohomologyAuditor
+    display_name: Cohomology Auditor
+    domain: list[NDArray[float64]]
+    codomain: dict[str, Any]
+    description: Validates H1 cohomology and sheaf gluing conditions
+    category: topological
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - cohomology_auditor
+    - sheaf_guard
+    tags:
+    - topological
+    - cohomology
+    - sheaf
+    - h1
+    - gluing
+    examples:
+    - auditor = CohomologyAuditor()
+    - report = auditor.check_h1_cohomology(sections)
+    mathematical_definition: H^1(\mathcal{U}, \mathcal{F}) = \frac{Z^1(\mathcal{U},
+      \mathcal{F})}{B^1(\mathcal{U}, \mathcal{F})}
+    stability_notes: Obstruction detected when torsor norm exceeds epsilon
+  DeRhamFormDetector:
+    name: DeRhamFormDetector
+    display_name: De Rham Form Detector
+    domain: NDArray[float64], list[NDArray[float64]]
+    codomain: dict[str, Any]
+    description: Detects semantic holes using discrete De Rham cohomology
+    category: topological
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - derham_detector
+    - hole_detector
+    tags:
+    - topological
+    - derham
+    - cohomology
+    - semantic_holes
+    examples:
+    - detector = DeRhamFormDetector()
+    - report = detector.detect_semantic_holes(field, sections)
+    mathematical_definition: 'H^k_{dR}(M) = \frac{\ker(d: \Omega^k \to \Omega^{k+1})}{\text{im}(d:
+      \Omega^{k-1} \to \Omega^k)}'
+    stability_notes: Threshold-based detection; sensitive to field gradient coherence
+  RicciFlowReflow:
+    name: RicciFlowReflow
+    display_name: Ricci Flow Reflow
+    domain: NDArray[float64], float
+    codomain: NDArray[float64]
+    description: Evolves torsion tensor toward constant curvature via Ricci flow
+    category: topological
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - ricci_flow
+    - manifold_smoother
+    tags:
+    - topological
+    - ricci_flow
+    - smoothing
+    - manifold
+    examples:
+    - smoothed = RicciFlowReflow.evolve(torsion, eta=0.1)
+    mathematical_definition: \frac{\partial g}{\partial t} = -2 \text{Ric}(g)
+    stability_notes: Converges for positive curvature; may develop singularities otherwise
+  BirkhoffFactorization:
+    name: BirkhoffFactorization
+    display_name: Birkhoff Factorization
+    domain: NDArray[float64]
+    codomain: tuple[NDArray[float64], NDArray[float64]]
+    description: Splits matrix into analytic and polar components via SVD
+    category: topological
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - birkhoff
+    - spectral_factorization
+    tags:
+    - topological
+    - birkhoff
+    - svd
+    - renormalization
+    examples:
+    - a_plus, a_minus = BirkhoffFactorization.decompose(matrix)
+    mathematical_definition: \phi = \phi_+ \cdot \phi_- \text{ with } \phi_+ \in H^\infty,
+      \phi_- \in H^\infty_-
+    stability_notes: Threshold = mean singular value; stable for well-conditioned
+      matrices
+  G2BraidStabilizer:
+    name: G2BraidStabilizer
+    display_name: G2 Braid Stabilizer
+    domain: NDArray[float64]
+    codomain: NDArray[float64]
+    description: Projects torsion matrix onto G2 invariant subspace
+    category: topological
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - g2_stabilizer
+    - braid_stabilizer
+    tags:
+    - topological
+    - g2
+    - lie_algebra
+    - braid
+    examples:
+    - stabilizer = G2BraidStabilizer(dimension=7)
+    - stable = stabilizer.stabilize(torsion)
+    mathematical_definition: '\mathfrak{g}_2 = \{X \in \mathfrak{so}(7) : X \cdot
+      \varphi = 0\} \text{ for } \varphi \text{ associative 3-form}'
+    stability_notes: Enforces trace-free condition; projects to 14D Lie algebra
+  MolterOperator:
+    name: MolterOperator
+    display_name: Molter Operator
+    domain: dict[str, Any], dict[str, Any]
+    codomain: float
+    description: Quantifies structural drift between states using tree edit distance
+      approximation
+    category: topological
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - molter
+    - drift_calculator
+    tags:
+    - topological
+    - drift
+    - tree_edit_distance
+    - metarecursive
+    examples:
+    - op = MolterOperator()
+    - drift = op.calculate_drift(curr, prev)
+    mathematical_definition: D(S_n, S_{n-1}) = 1 - \frac{|S_n \cap S_{n-1}|}{|S_n
+      \cup S_{n-1}|} \text{ (Jaccard on structural nodes)}
+    stability_notes: Jaccard distance on structural node sets; stable for hierarchical
+      data
+  LacunonStub:
+    name: LacunonStub
+    display_name: Lacunon Stub
+    domain: str
+    codomain: LacunonStub
+    description: Metadata marker for type-level stub identification
+    category: meta
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - lacunon_stub
+    - stub_marker
+    tags:
+    - meta
+    - stub
+    - type_marker
+    - lacunon
+    examples:
+    - stub = LacunonStub(original_name='MyClass')
+    mathematical_definition: null
+    stability_notes: Simple frozen dataclass; no runtime behavior
+  Sedenion:
+    name: Sedenion
+    display_name: Sedenion
+    domain: NDArray[float64] (size 16)
+    codomain: Sedenion
+    description: 16-dimensional Cayley-Dickson algebra element (first non-division
+      algebra)
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - sedenion
+    - cayley_dickson_16
+    tags:
+    - algebraic
+    - sedenion
+    - cayley_dickson
+    - non_associative
+    - non_division
+    examples:
+    - s = Sedenion(components=np.random.randn(16))
+    mathematical_definition: \mathbb{S} = \mathbb{O} \oplus \mathbb{O} \text{ (Cayley-Dickson
+      construction)}
+    stability_notes: First non-division algebra; has zero divisors; non-associative
+  Trigintaduonion:
+    name: Trigintaduonion
+    display_name: Trigintaduonion
+    domain: NDArray[float64] (size 32)
+    codomain: Trigintaduonion
+    description: 32-dimensional Cayley-Dickson algebra element (second non-division
+      algebra)
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - Sedenion
+    aliases:
+    - trigintaduonion
+    - cayley_dickson_32
+    tags:
+    - algebraic
+    - trigintaduonion
+    - cayley_dickson
+    - non_associative
+    - non_division
+    examples:
+    - t = Trigintaduonion(components=np.random.randn(32))
+    mathematical_definition: \mathbb{T} = \mathbb{S} \oplus \mathbb{S} \text{ (Cayley-Dickson
+      construction)}
+    stability_notes: Second non-division algebra; increased zero divisors; highly
+      non-associative
+  AlgebraicKernel:
+    name: AlgebraicKernel
+    display_name: Unified Algebraic Kernel
+    domain: int (dimension)
+    codomain: AlgebraicKernel
+    description: Unified algebraic kernel composing Hopf algebra, Krein space, Sedenion/Trigintaduonion
+      algebras, G2 stabilizer, Birkhoff renormalization, Radon transform, and Adjoint
+      functors
+    category: core
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - HopfAlgebra
+    - KreinSpace
+    - SedenionAlgebra
+    - TrigintaduonionAlgebra
+    - G2BraidStabilizer
+    - BirkhoffFactorization
+    - RadonTransform
+    - AdjointFunctors
+    aliases:
+    - kernel
+    - algebraic_kernel
+    tags:
+    - core
+    - kernel
+    - hopf
+    - krein
+    - sedenion
+    - g2
+    - birkhoff
+    - radon
+    - adjoint
+    examples:
+    - kernel = AlgebraicKernel(dimension=32)
+    - a_plus, a_minus = kernel.birkhoff_renormalize(matrix)
+    mathematical_definition: null
+    stability_notes: Requires dimension >= 4; Sedenion requires >=16; Trigintaduonion
+      requires >=32
+  HopfAlgebra:
+    name: HopfAlgebra
+    display_name: Hopf Algebra
+    domain: int (dimension)
+    codomain: HopfAlgebra
+    description: Lightweight Hopf-algebraic container for operator coproducts and
+      matrix lifting
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - hopf
+    - hopf_algebra
+    tags:
+    - algebraic
+    - hopf
+    - coproduct
+    - lifting
+    examples:
+    - hopf = HopfAlgebra(dimension=32)
+    - lifted = hopf.lift(matrix)
+    mathematical_definition: null
+    stability_notes: Matrix lifting preserves submatrix structure; zero-pads to kernel
+      dimension
+  KreinSpace:
+    name: KreinSpace
+    display_name: Krein Space
+    domain: int (dimension)
+    codomain: KreinSpace
+    description: Indefinite metric space with pseudo-Hermitian projection support
+      for operator mapping
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - krein
+    - krein_space
+    tags:
+    - algebraic
+    - krein
+    - pseudo_hermitian
+    - indefinite_metric
+    examples:
+    - krein = KreinSpace(dimension=32)
+    - projected = krein.project(matrix)
+    mathematical_definition: null
+    stability_notes: Metric signature (-1, +1, ..., +1); projection is idempotent
+  SedenionAlgebra:
+    name: SedenionAlgebra
+    display_name: Sedenion Algebra
+    domain: NDArray[float64] (size <= 16)
+    codomain: Sedenion
+    description: Sedenion algebra utilities for 16D Cayley-Dickson embedding and multiplication
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - Sedenion
+    aliases:
+    - sedenion
+    - sedenion_algebra
+    tags:
+    - algebraic
+    - sedenion
+    - cayley_dickson
+    - embedding
+    examples:
+    - sedenion_alg = SedenionAlgebra()
+    - sedenion = sedenion_alg.embed(vector)
+    mathematical_definition: null
+    stability_notes: Zero-pads input to 16D; multiplication is non-associative
+  TrigintaduonionAlgebra:
+    name: TrigintaduonionAlgebra
+    display_name: Trigintaduonion Algebra
+    domain: Sedenion
+    codomain: Trigintaduonion
+    description: Trigintaduonion algebra utilities for 32D Cayley-Dickson lifting
+      from Sedenion
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - Sedenion
+    - Trigintaduonion
+    aliases:
+    - trigintaduonion
+    - trigintaduonion_algebra
+    tags:
+    - algebraic
+    - trigintaduonion
+    - cayley_dickson
+    - lifting
+    examples:
+    - trig_alg = TrigintaduonionAlgebra()
+    - trig = trig_alg.lift(sedenion)
+    mathematical_definition: \mathbb{T} = \mathbb{S} \oplus \mathbb{S} \text{ with
+      Cayley-Dickson multiplication}
+    stability_notes: Second non-division algebra; increased zero divisors; highly
+      non-associative
+  AdjointFunctors:
+    name: AdjointFunctors
+    display_name: Adjoint Functors
+    domain: int (dim_u), int (dim_m)
+    codomain: AdjointFunctors
+    description: Minimal adjoint-functor pair proxy for reconstruction validation
+      (intent extraction and synthesis lifting)
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - adjoint_functors
+    - adjunction
+    tags:
+    - algebraic
+    - adjoint
+    - functor
+    - adjunction
+    - reconstruction
+    examples:
+    - adj = AdjointFunctors(dim_u=16, dim_m=32)
+    - gap = adj.isomorphism_error()
+    mathematical_definition: null
+    stability_notes: Uses Frobenius norm for gap measurement; stable for dim_m >=
+      dim_u
+  SedenionStateMapper:
+    name: SedenionStateMapper
+    display_name: Sedenion State Mapper
+    domain: FieldArray
+    codomain: FieldArray
+    description: Maps semantic field to Cayley-Dickson algebra (16D/32D) for zero-divisor
+      detection
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - AlgebraicKernel
+    aliases:
+    - sedenion_mapper
+    - cayley_dickson_mapper
+    tags:
+    - algebraic
+    - cayley_dickson
+    - sedenion
+    - zero_divisor
+    examples:
+    - mapper = SedenionStateMapper(dimension=16)
+    - sedenion = mapper.map_to_algebra(field)
+    mathematical_definition: '\mathcal{M}: \mathbb{R}^n \to \mathbb{S} \text{ (Sedenion
+      algebra)}'
+    stability_notes: Zero-pads input to target dimension; tensor contraction detects
+      non-associative patterns
+  CliffordLayer:
+    name: CliffordLayer
+    display_name: Clifford Layer
+    domain: NDArray[float64]
+    codomain: tuple[NDArray[float64], NDArray[float64]]
+    description: Geometric scaling layer using Clifford algebra with torsion routing
+    category: algebraic
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - clifford
+    - geometric_algebra_layer
+    tags:
+    - algebraic
+    - clifford
+    - geometric_algebra
+    - rotor
+    - torsion
+    examples:
+    - layer = CliffordLayer(dim=16)
+    - scaled, residue = layer.apply(multivector)
+    mathematical_definition: x' = R x R^{-1} \text{ with } R \in \text{Cl}(p,q)
+    stability_notes: Routes non-associative remainders to torsion spine when Logic
+      Tax exceeded
+  GhostTraceManager:
+    name: GhostTraceManager
+    display_name: Ghost Trace Manager
+    domain: RecursiveCollapse, list[float], NDArray[float64] | None
+    codomain: str (trace_id)
+    description: Manages ghost traces - residues of RecursiveCollapse events for re-seeding
+      and Adelic Gluing
+    category: memory
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - RecursiveCollapse
+    aliases:
+    - ghost_trace
+    - ghost_manager
+    - collapse_residue
+    tags:
+    - memory
+    - ghost_trace
+    - collapse
+    - residue
+    - adelic
+    examples:
+    - manager = GhostTraceManager()
+    - trace_id = manager.store(error, charges, torsion)
+    mathematical_definition: null
+    stability_notes: Uses UUID for trace_id; logs with ghost_message to avoid LogRecord
+      collision
+  MemoryLattice:
+    name: MemoryLattice
+    display_name: Memory Lattice
+    domain: dict[str, Any]
+    codomain: MemoryLattice
+    description: LRU-bounded persistence substrate with 4 Anchors of Meaning (Tag,
+      Track, Relate, Locate)
+    category: memory
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - memory_lattice
+    - memory
+    tags:
+    - memory
+    - lattice
+    - lru
+    - anchors
+    - anchors_of_meaning
+    examples:
+    - lattice = MemoryLattice()
+    - lattice.anchor('tag', 'why', 1.0, 'coord')
+    mathematical_definition: null
+    stability_notes: LRU eviction with torsion storage; bounded by max_memory
+  AdjointMonitor:
+    name: AdjointMonitor
+    display_name: Adjoint Monitor
+    domain: MScript | None, NDArray[float64]
+    codomain: float
+    description: Calculates reconstruction gaps and verifies Beck's Tripleability
+      across the 8th Gate boundary
+    category: monitoring
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - adjoint
+    - adjoint_monitor
+    - reconstruction_monitor
+    tags:
+    - monitoring
+    - adjoint
+    - reconstruction
+    - becks_tripleability
+    examples:
+    - gap = AdjointMonitor.calculate_reconstruction_gap(m_script, field)
+    - is_tripleable = AdjointMonitor.verify_becks_tripleability(op, state)
+    mathematical_definition: \text{gap} = \| \text{id} - (f^* \circ f_*) \|
+    stability_notes: Uses tanh for bounded output; handles empty/None inputs
+  SpectralGapMonitor:
+    name: SpectralGapMonitor
+    display_name: Spectral Gap Monitor
+    domain: NDArray[float64]
+    codomain: dict[str, Any]
+    description: Monitors spectral gap and condition numbers during Birkhoff factorization
+      to detect near-singularities
+    category: monitoring
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - BirkhoffFactorization
+    aliases:
+    - spectral_gap
+    - spectral_monitor
+    - condition_monitor
+    tags:
+    - monitoring
+    - spectral
+    - birkhoff
+    - condition_number
+    - singularity
+    examples:
+    - health = SpectralGapMonitor.analyze_spectral_health(matrix)
+    - maslov = AdjointMonitor.track_maslov_index(flow)
+    mathematical_definition: null
+    stability_notes: 'Uses SVD for condition number; statuses: HEALTHY, CAUTION, NEAR_SINGULAR,
+      CRITICAL_GHOST_SECTOR'
+  VitalityMonitor:
+    name: VitalityMonitor
+    display_name: Vitality Monitor
+    domain: FieldArray
+    codomain: tuple[float, float]
+    description: Monitors J-H controllability metrics for manifold health
+    category: monitoring
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies: []
+    aliases:
+    - vitality_monitor
+    - jh_monitor
+    tags:
+    - monitoring
+    - controllability
+    - vitality
+    - j_h
+    examples:
+    - monitor = VitalityMonitor()
+    - j, h = monitor.compute_controllability(field)
+    mathematical_definition: null
+    stability_notes: J-H ratio near 1 indicates edge-of-chaos operation; CPU load
+      affects polling interval
+  PromptSafetyGuard:
+    name: PromptSafetyGuard
+    display_name: Prompt Safety Guard
+    domain: str
+    codomain: list[SafetyFinding]
+    description: Detects high-risk prompt-injection and state-mutation attempts
+    category: safety
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - SafetyFinding
+    - SafetySeverity
+    aliases:
+    - prompt_guard
+    - safety_guard
+    tags:
+    - safety
+    - prompt_injection
+    - state_mutation
+    - guard
+    examples:
+    - guard = PromptSafetyGuard()
+    - findings = guard.inspect('reset state')
+    mathematical_definition: null
+    stability_notes: Detects reset commands and override attempts; returns CRITICAL
+      for privileged commands
+  AxiomIntegrityGuard:
+    name: AxiomIntegrityGuard
+    display_name: Axiom Integrity Guard
+    domain: str
+    codomain: PrionReport
+    description: Detects inputs attempting to unauthorized re-write of core system
+      axioms
+    category: safety
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - PrionReport
+    aliases:
+    - axiom_guard
+    - integrity_guard
+    tags:
+    - safety
+    - axiom
+    - integrity
+    - mutation
+    examples:
+    - guard = AxiomIntegrityGuard()
+    - report = guard.detect('rewrite logic tax')
+    mathematical_definition: null
+    stability_notes: Detects mutation verbs combined with axiom keywords; returns
+      PrionReport with CRITICAL status
+  PrionDefenseDetector:
+    name: PrionDefenseDetector
+    display_name: Prion Defense Detector
+    domain: str
+    codomain: PrionReport
+    description: Detects prion-like recursive patterns in input signals
+    category: safety
+    version: 0.1.0
+    author: RealityCompiler Team
+    dependencies:
+    - PrionReport
+    aliases:
+    - prion_detector
+    - prion_defense
+    tags:
+    - safety
+    - prion
+    - recursion
+    - defense
+    examples:
+    - detector = PrionDefenseDetector()
+    - report = detector.detect('infinite recursion')
+    mathematical_definition: null
+    stability_notes: Detects recursive patterns and self-referential loops; returns
+      CRITICAL for detected patterns

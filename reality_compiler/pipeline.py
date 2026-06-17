@@ -34,15 +34,17 @@ from reality_compiler.glitchon.detector import GlitchonDetector
 from reality_compiler.glitchon.fold_transition import FoldTransition
 from reality_compiler.memory.ghost_trace import GhostTraceManager
 from reality_compiler.memory.lattice import MemoryLattice  # Keep for transient caching
+from reality_compiler.operator_meta import OperatorMeta
 from reality_compiler.operators.adjoint import AdjointMonitor, SpectralGapMonitor
 from reality_compiler.operators.algebra import FormalOperator, MöbiusRegistry, RadonTransform
-from reality_compiler.operators.kernel import AlgebraicKernel
 from reality_compiler.operators.determinacy import evaluate_determinacy
 from reality_compiler.operators.governor import deformed_euler_recurrence
+from reality_compiler.operators.kernel import AlgebraicKernel
 from reality_compiler.operators.topological import (
     BirkhoffFactorization,
     CohomologyAuditor,
     G2BraidStabilizer,
+    MolterOperator,
     topological_error_correction,
 )
 from reality_compiler.operators.vitality import VitalityMonitor
@@ -76,7 +78,7 @@ class PipelineContext(BaseModel):
     glitchon_detector: GlitchonDetector
     fold_transition: FoldTransition
     sedenion_mapper: SedenionStateMapper  # Pass sedenion_mapper
-    kernel: "AlgebraicKernel"
+    kernel: AlgebraicKernel
     clifford_layer: CliffordLayer | None = None  # GTVL Scaling Morphism
     event_bus: EventBus | None = None
     mobius_registry: MöbiusRegistry | None = None
@@ -168,6 +170,26 @@ PipelineContext.model_rebuild()
 class PipelineStage(ABC):
     """Abstract Base Class for all pipeline stages to prevent architectural drift."""
 
+    _meta = OperatorMeta(
+        name="PipelineStage",
+        display_name="Pipeline Stage",
+        domain="PipelineContext",
+        codomain="PipelineContext",
+        description="Abstract base class for all pipeline stages; defines execute interface and required operators",
+        category="pipeline",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["stage", "pipeline_stage"],
+        tags=["pipeline", "stage", "base", "abstract"],
+        examples=["class MyStage(PipelineStage): ...", "stage = MyStage()"],
+        mathematical_definition=None,
+        stability_notes="Abstract base class; subclasses must implement execute() and declare required_operators"
+    )
+
+    # List of operator names this stage requires from the operator dictionary
+    required_operators: list[str] = []
+
     @abstractmethod
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         """Uniform interface for processing the context."""
@@ -213,6 +235,8 @@ def pipeline_stage_names(stages: list[PipelineStageType]) -> list[str]:
 class ValidateInputStage(PipelineStage):
     """Stage 1: Validate input signal and ensure non-empty string."""
 
+    required_operators: list[str] = []
+
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         if (
             not ctx.input_signal
@@ -230,6 +254,8 @@ class IdentityGroundingStage(PipelineStage):
     Meta-eliminates the 'Missing Class' problem by injecting virtual residues.
     """
 
+    required_operators: list[str] = ["AlgebraicKernel"]
+
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         # List of all exotic operators currently in research/jsonl but not in .py
         latent_operators = [
@@ -242,10 +268,12 @@ class IdentityGroundingStage(PipelineStage):
             "HyperAbjunct",
         ]
 
+        def _identity_fallback(x):
+            return x
+
         for op_name in latent_operators:
             # Identity mapping as fallback logic
-            fallback = lambda x: x
-            op_class = ctx.kernel.meta_ground_infrastructure(op_name, fallback)
+            op_class = ctx.kernel.meta_ground_infrastructure(op_name, _identity_fallback)
 
             if getattr(op_class, "is_virtual", False):
                 # Logic is now safe to proceed even if class is 'missing'
@@ -256,6 +284,8 @@ class IdentityGroundingStage(PipelineStage):
 
 class UnstructuredPreProcessorStage(PipelineStage):
     """Stage 0a: Euclidean Grounding - Clean messy scrapes and Wikipedia pages."""
+
+    required_operators: list[str] = []
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         if not ctx.input_signal:
@@ -271,6 +301,8 @@ class UnstructuredPreProcessorStage(PipelineStage):
 class ContentDeduplicationStage(PipelineStage):
     """Stage 0b: Prevent manifold tearing by identifying duplicate bites."""
 
+    required_operators: list[str] = []
+
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         if not ctx.input_signal:
             return ctx
@@ -280,6 +312,8 @@ class ContentDeduplicationStage(PipelineStage):
 
 class PrionDefenseStage(PipelineStage):
     """Stage 1b: Interoceptive Prion Defense - Protect core logic from recursive hijacking."""
+
+    required_operators: list[str] = ["PrionDefenseDetector"]
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         from reality_compiler.safety import PrionDefenseDetector
@@ -298,6 +332,8 @@ class PrionDefenseStage(PipelineStage):
 class TorsionSaturationStage(PipelineStage):
     """Stage 14b: Check for Torsion Saturation using spectral radius."""
 
+    required_operators: list[str] = ["BirkhoffFactorization", "TorsionTensor"]
+
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         threshold = ctx.config.glitchon_config.glitch_threshold_kappa
         spec_radius = ctx.torsion_tensor.spectral_radius()
@@ -315,9 +351,11 @@ class TorsionSaturationStage(PipelineStage):
 
 class SCULPTDeconstructionStage(PipelineStage):
     """
-    Stage 1c: SCULPT Deconstruction.
+    Stage 1c: SCULPT Deconstruction Deconstruction.
     Separates input signal into Structure, Context, and Intent.
     """
+
+    required_operators: list[str] = []
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         # Intent: The core symbolic request
@@ -347,6 +385,8 @@ class SCULPTDeconstructionStage(PipelineStage):
 class DeRhamCohomologyStage(PipelineStage):
     """Stage 9c: De Rham Cohomology - Detect voids where local sections fail to glue."""
 
+    required_operators: list[str] = ["DeRhamFormDetector", "MemoryLattice"]
+
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         from reality_compiler.operators.topological import DeRhamFormDetector
 
@@ -365,6 +405,8 @@ class DeRhamCohomologyStage(PipelineStage):
 
 class RicciFlowStage(PipelineStage):
     """Stage 11f: Ricci Flow Normalization - Evolve manifold toward constant curvature."""
+
+    required_operators: list[str] = ["RicciFlowReflow", "TorsionTensor"]
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         from reality_compiler.operators.topological import RicciFlowReflow
@@ -391,21 +433,23 @@ class BottPeriodicityStage(PipelineStage):
     to maintain stability, based on complexity/dimensionality.
     """
 
+    required_operators: list[str] = ["SedenionStateMapper"]
+
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         # Heuristic thresholds for complexity indicating regime transition
         # These thresholds can be tuned based on observed system behavior
-        OCTONIONIC_COMPLEXITY_THRESHOLD = 500.0  # e.g., high L_D score or reconstruction gap
-        SEDENIONIC_COMPLEXITY_THRESHOLD = 1500.0  # e.g., very high L_D score or reconstruction gap
+        octonionic_complexity_threshold = 500.0  # e.g., high L_D score or reconstruction gap
+        sedenionic_complexity_threshold = 1500.0  # e.g., very high L_D score or reconstruction gap
 
         # Combine key metrics to derive a single complexity score
         current_complexity_metric = ctx.l_d_score + (ctx.reconstruction_gap * 100)
 
         regime = "REAL_ALGEBRA"  # Default, for low complexity
-        if current_complexity_metric > OCTONIONIC_COMPLEXITY_THRESHOLD:
+        if current_complexity_metric > octonionic_complexity_threshold:
             regime = "OCTONIONIC_REGIME"
             ctx.eta *= 1.1  # Increase curvature sensitivity to prepare for complex dynamics
 
-        if current_complexity_metric > SEDENIONIC_COMPLEXITY_THRESHOLD:
+        if current_complexity_metric > sedenionic_complexity_threshold:
             regime = "SEDENIONIC_REGIME"
             # Expansion: Trigger 32D bulk scaling
             ctx.config.bulk_size = 32
@@ -428,6 +472,8 @@ class MorsePeakTracingStage(PipelineStage):
     Identifies critical points for K-mining conceptual attractors.
     """
 
+    required_operators: list[str] = ["MorseTheoryPeakTracer"]
+
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         from reality_compiler.operators.topological import MorseTheoryPeakTracer
 
@@ -445,6 +491,8 @@ class SymplecticMeaningMappingStage(PipelineStage):
     Stage 11i: Symplectic Meaning-Mapping.
     Treats meaning as a conserved quantity under Hamiltonian flow.
     """
+
+    required_operators: list[str] = ["SymplecticMeaningMapper"]
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         from reality_compiler.operators.topological import SymplecticMeaningMapper
@@ -507,7 +555,7 @@ async def stage_sedenion_analysis(ctx: PipelineContext) -> PipelineContext:
         ctx.sedenion_mapper.triality_op = triality
 
     sedenion_vec = ctx.sedenion_mapper.map_to_algebra(ctx.boundary_field)
-    ctx.annihilation_energy = ctx.sedenion_mapper.detect_zero_divisors(sedenion_vec)
+    ctx.annihilation_energy = ctx.sedenion_mapper.detect_zero_divisors(sedenion_vec, ctx.result)
     return ctx
 
 
@@ -610,12 +658,14 @@ def stage_allocative_sampling(ctx: PipelineContext) -> PipelineContext:
     return ctx
 
 
-class LexicalUnificationStage(PipelineStage):
+class SymbolicEncodingStage(PipelineStage):
     """
-    Stage 5b: Transform raw string into MScript polypeptide.
-    Maps symbolic tokens to functional 'amino acid' word senses and
+    Stage 5b: Transform raw string into MScript symbolic sequence.
+    Maps symbolic tokens to functional operator word senses and
     updates the RealityAxis via Semantic Photon extraction.
     """
+
+    required_operators: list[str] = []
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         marker_map: dict[str, tuple[str, str]] = {
@@ -661,7 +711,7 @@ class LexicalUnificationStage(PipelineStage):
         ctx.m_script = MScript(sequences=senses)
         _extract_semantic_photons(ctx)  # Removed await as it's not an async function
         logger.info(
-            f"Lexicalized Unification: MScript generated with {len(ctx.m_script)} amino acid operators."
+            f"Symbolic Encoding: MScript generated with {len(ctx.m_script)} operator sequences."
         )
         return ctx
 
@@ -894,7 +944,22 @@ async def stage_mobius_layer(ctx: PipelineContext) -> PipelineContext:
 
 async def stage_grothendieck_topos(ctx: PipelineContext) -> PipelineContext:
     """Stage 9: Grothendieck Topos - Functorial Context Gluing (H1 Glue Engine)."""
-    sections = [np.array(a.get("field", [])) for a in ctx.memory_lattice.anchors.values()][-5:]
+    anchor_list = list(ctx.memory_lattice.anchors.values())
+    sections = [np.array(a.get("field", [])) for a in anchor_list][-5:]
+
+    if not sections:
+        return ctx
+
+    # Calculate structural drift using the MolterOperator (Metarecursive Drift)
+    try:
+        prev_struct = anchor_list[-1] if anchor_list else {}
+        drift_score = MolterOperator.calculate_drift(ctx.result, prev_struct)
+        ctx.result["Metarecursive_Drift"] = round(drift_score, 6)
+        if drift_score > 0.4:
+            logger.warning(f"High structural drift detected: {drift_score:.4f}. Manifold may be re-orienting.")
+    except Exception as e:
+        logger.debug(f"Molter drift calculation skipped: {e}")
+
     if not sections:
         return ctx
 
@@ -963,6 +1028,8 @@ class YonedaIdentityStage(PipelineStage):
     Moves from 'Essence-Based' to 'Contextual-Relational' identity (Mugetsu Status).
     """
 
+    required_operators: list[str] = ["MöbiusRegistry"]
+
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         if ctx.boundary_field is None:
             return ctx
@@ -989,6 +1056,8 @@ class AutopoieticSelfHostingStage(PipelineStage):
     The OS manages its own settings.yaml and meta-parameters.
     """
 
+    required_operators: list[str] = []
+
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         # Monitor drift of meta-parameters compared to initial config
         drift_report = {
@@ -1007,11 +1076,45 @@ class AutopoieticSelfHostingStage(PipelineStage):
         return ctx
 
 
+class DigestiveCycleStage(PipelineStage):
+    """
+    Stage: Digestive Cycle.
+    Checks systemic satiety and triggers manifold cleanup when satiety falls below threshold.
+    This is the autopoietic 'digestion' mechanism that prevents torsion bloat.
+    """
+
+    required_operators: list[str] = ["AlgebraicKernel"]
+
+    async def execute(self, ctx: PipelineContext) -> PipelineContext:
+        # Calculate systemic satiety from torsion magnitude and coherence
+        torsion_magnitude = float(np.linalg.norm(ctx.torsion_tensor.matrix)) if ctx.torsion_tensor.matrix.size > 0 else 0.0
+        satiety = ctx.kernel.adjoint.calculate_systemic_satiety(torsion_magnitude, ctx.coherence_proxy)
+
+        ctx.result["Systemic_Satiety"] = round(satiety, 4)
+
+        if satiety < 0.1:
+            logger.warning(f"Systemic Satiety Critical ({satiety:.4f}): Triggering Digestive Cycle.")
+            # Prune low-resonance anchors
+            await ctx.store.prune_anchors(threshold=0.3)
+            # Reset meta-parameters to ground state
+            ctx.phi_criticality = 1.0
+            ctx.theta_metastability = 1.0
+            ctx.eta = ctx.config.eta_val
+            ctx.result["Digestive_Cycle"] = "TRIGGERED"
+            logger.info("Digestive Cycle complete. Manifold re-grounded.")
+        else:
+            ctx.result["Digestive_Cycle"] = "SKIPPED"
+
+        return ctx
+
+
 class GroundingStage(PipelineStage):
     """
     Stage 9b: Re-initialize the manifold to a safe 'Euclidean Ground'
     when a topological obstruction is detected, avoiding a hard collapse.
     """
+
+    required_operators: list[str] = ["TorsionTensor"]
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         h1_report = ctx.result.get("H1_Cohomology_Audit", {})
@@ -1041,15 +1144,39 @@ class GroundingStage(PipelineStage):
 
 
 class SovereignGovernor(PipelineStage):
+    def __init__(self, vitality_monitor: VitalityMonitor):
+        self.vitality_monitor = vitality_monitor
+        self._v_history: list[float] = []
+
     """
     Stage 9c: Real-time system pressure management.
     Adjusts eta and phi based on VitalityMonitor interoception.
+    Uses Lyapunov stability analysis to track recursive loop health.
     """
 
-    def __init__(self, vitality_monitor: VitalityMonitor | None = None):
-        self.vitality_monitor = vitality_monitor or VitalityMonitor()
+    required_operators: list[str] = ["VitalityMonitor"]
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
+        # Lyapunov Stability Analysis: V = 0.5 * gap^2.
+        # Stability requires V_dot <= 0.
+        v_curr = 0.5 * (ctx.reconstruction_gap**2)
+        lyapunov_status = "INITIALIZING"
+        dv = 0.0
+
+        if self._v_history:
+            dv = v_curr - self._v_history[-1]
+            if dv > 1e-6:
+                logger.info(f"Lyapunov Instability: ΔV={dv:.4e}. Increasing stabilization damping.")
+                ctx.gamma *= 1.15
+                ctx.eta *= 0.85
+                lyapunov_status = "UNSTABLE_RECALIBRATED"
+            else:
+                lyapunov_status = "STABLE"
+
+        self._v_history.append(v_curr)
+        if len(self._v_history) > 10:
+            self._v_history.pop(0)
+
         try:
             vitality = self.vitality_monitor.get_current_vitality(ctx.torsion_tensor.matrix)
         except (AttributeError, Exception):
@@ -1080,6 +1207,8 @@ class SovereignGovernor(PipelineStage):
             "cpu_load": vitality["cpu_load_percent"],
             "spectral_gap": vitality["spectral_health"].get("spectral_gap"),
             "phase": vitality["phase"],
+            "lyapunov_status": lyapunov_status,
+            "energy_delta": dv,
         }
         return ctx
 
@@ -1089,6 +1218,8 @@ class QuantumTunnelingStage(PipelineStage):
     Stage 11e: Quantum Tunneling Operator.
     Bypasses logical deadlocks by jumping to a non-local stable subspace.
     """
+
+    required_operators: list[str] = []
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         # Detect deadlock: low field variance but high Lagrangian energy
@@ -1111,6 +1242,8 @@ class ExceptionalPointAuditStage(PipelineStage):
     Identifies coordinates where eigenvalues coalesce and capture HEP protected singularities.
     """
 
+    required_operators: list[str] = ["SpectralGapMonitor", "TorsionTensor"]
+
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         # 1. Calculate Z2 Topological Charge via Hamiltonian trace (Pair Annihilation Check)
         hamiltonian = ctx.torsion_tensor.matrix
@@ -1124,7 +1257,7 @@ class ExceptionalPointAuditStage(PipelineStage):
         z2_invariant = 1 if (np.linalg.norm(resultant) > 1.0 or z2_intensity > 0.85) else 0
 
         if z2_invariant == 1:
-            # During Fold Transitions, the metabolism of contradiction is intensified
+            # During Reconfigurations, the resolution of contradiction is intensified
             intensity_multiplier = 1.618 if ctx.is_rerun else 1.0
             logger.info(
                 f"ℤ₂ Singularity Detected (Intensity: {z2_intensity:.4f}): Enabling pair annihilation."
@@ -1133,7 +1266,7 @@ class ExceptionalPointAuditStage(PipelineStage):
             ctx.result["Z2_Annihilation"] = "ACTIVE"
             audit = ctx.result.get("Topological_Audit", {"status": "PASS", "corrections": []})
             audit["status"] = "REPAIRED"
-            audit["corrections"].append("Z2 Pair Annihilation: Metabolized singularity.")
+            audit["corrections"].append("Z2 Pair Annihilation: Resolved singularity.")
             ctx.result["Topological_Audit"] = audit
 
         # 2. EP detection (Eigenvalue coalescing)
@@ -1255,6 +1388,8 @@ async def stage_lagrangian_with_wrapper(
 
 async def stage_curvature_evolution(ctx: PipelineContext) -> PipelineContext:
     """Stage 11: Evolve curvature using the trilinear torsion functional."""
+    from reality_compiler.operators.topological import MorseTheoryPeakTracer
+
     dim = ctx.torsion_tensor.dimension
     u = np.eye(dim) * ctx.l_d_score
     v = np.eye(dim) * ctx.coherence_proxy
@@ -1274,18 +1409,29 @@ async def stage_curvature_evolution(ctx: PipelineContext) -> PipelineContext:
     # This prevents the 2x2 collapse debt.
     ctx.torsion_tensor.matrix *= 1.0 + ctx.kappa_update / (ctx.coherence_proxy + 1e-9)
 
+    # Attractor Identification: Map critical points in the field to locate stable conceptual seeds
+    attractors = {"critical_points": 0}
+    if ctx.boundary_field is not None and ctx.boundary_field.size > 0:
+        attractors = MorseTheoryPeakTracer.trace_peaks(ctx.boundary_field)
+        logger.info(
+            f"CurvatureEvolution: Identified {attractors['critical_points']} potential concept attractors via Morse tracing."
+        )
+
     ctx.result["Topological_Torsion_Transfer"] = {
         "pre_stabilized_magnitude": float(np.linalg.norm(pre_stabilized)),
         "post_stabilized_magnitude": float(np.linalg.norm(ctx.torsion_tensor.matrix)),
         "spectral_torsion": spectral_torsion,
         "cayley_dickson_invariant": cd_invariant,
         "g2_dimension": dim,
+        "attractor_topology": attractors,
     }
     return ctx
 
 
 class CurvatureEvolutionStage(PipelineStage):
     """Pipeline stage wrapper for curvature evolution."""
+
+    required_operators: list[str] = ["TorsionTensor", "G2BraidStabilizer", "AdjointMonitor", "IntentRouter"]
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         return await stage_curvature_evolution(ctx)
@@ -1294,7 +1440,7 @@ class CurvatureEvolutionStage(PipelineStage):
 async def stage_aeonic_refraction(ctx: PipelineContext) -> PipelineContext:
     """
     Stage 14c: The ΞAeonicShard instantiation.
-    Uses AdjointMonitor to verify Mugetsu Status (Gap=0).
+    Uses AdjointMonitor to verify Zero Divisor Status (Gap=0).
     """
     # ARC Upgrade: Verify Reconstruction Gap via Adjoint Monitor (using MScript and boundary_field)
     ctx.reconstruction_gap = AdjointMonitor.calculate_reconstruction_gap(
@@ -1303,7 +1449,7 @@ async def stage_aeonic_refraction(ctx: PipelineContext) -> PipelineContext:
 
     # Audit unit/counit drift via Adjoint Convergence Monitor
     adjoint_drift = _monitor_adjoint_convergence(ctx)
-    mugetsu_status = (
+    zero_divisor_status = (
         ctx.reconstruction_gap < ctx.epsilon_stability and adjoint_drift < ctx.epsilon_stability
     )
 
@@ -1332,7 +1478,7 @@ async def stage_aeonic_refraction(ctx: PipelineContext) -> PipelineContext:
     ctx.routing_distance = decision.distance
     ctx.routing_alignment_scores = decision.alignment_scores
     ctx.aeonic_refraction_report = {
-        "status": "MUGETSU" if mugetsu_status else "STABILIZED",
+        "status": "ZERO_DIVISOR" if zero_divisor_status else "STABILIZED",
         "reconstruction_gap": ctx.reconstruction_gap,
         "adjoint_drift": adjoint_drift,
         "berry_phase": berry_phase,
@@ -1394,27 +1540,27 @@ def stage_glitchon_detection(ctx: PipelineContext) -> PipelineContext:
         expected_field=expected_field,
     )
 
-    if ctx.glitch_detected and ctx.glitchon_detector.last_glitch_signal:
+    if ctx.glitch_detected and ctx.glitchon_detector.last_anomaly_signal:
         ctx.glitch_report = ctx.fold_transition.trigger(
-            ctx.glitchon_detector.last_glitch_signal, ctx.input_signal, ctx.eta, ctx.coherence_proxy
+            ctx.glitchon_detector.last_anomaly_signal, ctx.input_signal, ctx.eta, ctx.coherence_proxy
         )
         emit_event(
             event_type=CompilationEventType.GLITCHON_DETECTED,
             pipeline_run_id=ctx.pipeline_run_id,
-            stage_name="stage_glitchon_detection",
+            stage_name="stage_anomaly_detection",
             input_signal=ctx.input_signal,
             payload={
-                "glitch_signal": ctx.glitchon_detector.last_glitch_signal,
-                "glitch_report": ctx.glitch_report,
+                "anomaly_signal": ctx.glitchon_detector.last_anomaly_signal,
+                "anomaly_report": ctx.glitch_report,
             },
             bus=ctx.event_bus,
             ctx=ctx,
         )
-        if ctx.glitch_report.get("status", "").startswith("Fold transition triggered"):
+        if ctx.glitch_report.get("status", "").startswith("Manifold reconfiguration triggered"):
             emit_event(
-                event_type=CompilationEventType.FOLD_TRANSITION_TRIGGERED,
+                event_type=CompilationEventType.RECONFIGURATION_TRIGGERED,
                 pipeline_run_id=ctx.pipeline_run_id,
-                stage_name="stage_glitchon_detection",
+                stage_name="stage_anomaly_detection",
                 input_signal=ctx.input_signal,
                 payload=ctx.glitch_report,
                 bus=ctx.event_bus,
@@ -1437,6 +1583,11 @@ async def stage_memory_anchor(ctx: PipelineContext) -> PipelineContext:
     radon = RadonTransform(dimension=4)
     eigensheaf = radon.apply(ctx.boundary_field)
 
+    # Calculate Torsion Residue (The 'Jacobi Scar')
+    # This represents the failure of associativity during this turn
+    torsion_matrix = ctx.torsion_tensor.matrix
+    torsion_residue = float(np.sum(np.square(torsion_matrix)))
+
     current_relate = round(ctx.l_d_score / 100, 2)
 
     # Preparation: Migration to AsyncStateStore
@@ -1447,6 +1598,8 @@ async def stage_memory_anchor(ctx: PipelineContext) -> PipelineContext:
         "weight": current_relate,
         "coordinate": f"Ψ-{len(ctx.memory_lattice.anchors)}",
         "field": ctx.boundary_field.tolist() if ctx.boundary_field is not None else [],
+        "eigensheaf": eigensheaf.tolist(),
+        "torsion_residue": torsion_residue,
     }
 
     # Redirect: Await store.save_anchor instead of in-memory dictionary update
@@ -1461,6 +1614,7 @@ async def stage_memory_anchor(ctx: PipelineContext) -> PipelineContext:
     )
 
     ctx.anchor_id = anchor_id
+    ctx.result["Torsion_Residue"] = round(torsion_residue, 6)
     ctx.result["Hecke_Eigensheaf"] = {
         "Hecke_L2_Norm": float(np.linalg.norm(eigensheaf)),
         "Hecke_Dominant_Coordinate": int(np.argmax(np.abs(eigensheaf))),
@@ -1615,7 +1769,7 @@ async def stage_result_assembly(ctx: PipelineContext) -> PipelineContext:
         f"Field Emergence: {ctx.emergence}",
     ]
     if ctx.glitch_detected and ctx.glitch_report:
-        evidence.append(f"Glitch Signal: {ctx.glitch_report.get('glitch_type', 'unknown')}")
+        evidence.append(f"Anomaly Signal: {ctx.glitch_report.get('glitch_type', 'unknown')}")
     if ctx.routing_target:
         evidence.append(f"Intent Target: {ctx.routing_target}")
 
@@ -1651,9 +1805,60 @@ async def stage_result_assembly(ctx: PipelineContext) -> PipelineContext:
     return ctx
 
 
+class StrategySynthesizerStage(PipelineStage):
+    """
+    Stage 14e: Strategy Synthesizer.
+    Recommends architectural pivots based on the latest Lagrangian transformation residues.
+    """
+
+    required_operators: list[str] = []
+
+    async def execute(self, ctx: PipelineContext) -> PipelineContext:
+        recommendations = []
+
+        # Analyze Lagrangian energy residue (surplus over logic tax)
+        l_d = ctx.l_d_score
+        logic_tax = ctx.config.logic_tax
+        if l_d > logic_tax:
+            recommendations.append(
+                f"8TH_CUT_PIVOT: Energy {l_d:.2f} exceeds tax {logic_tax}. Recommend Maslov renormalization."
+            )
+
+        # Analyze Zero Divisor residue from sedenion mapping (annihilation energy)
+        if ctx.annihilation_energy > 1.0:
+            recommendations.append(
+                "SEDENION_SHIFT: Significant conceptual annihilation detected. Recommend higher-order tensor contraction."
+            )
+
+        # Analyze Reconstruction Gap (Zero Divisor Status check)
+        if ctx.reconstruction_gap > ctx.epsilon_stability:
+            recommendations.append(
+                "ADJOINT_REFLOW: Reconstruction gap persists. Recommend intentional-isomorphism bridge."
+            )
+
+        # Analyze De Rham cohomology hole detection results
+        de_rham = ctx.result.get("De_Rham_Audit")
+        if de_rham and de_rham.get("status") == "HOLE_DETECTED":
+            hole_density = de_rham.get("hole_density", 0.0)
+            recommendations.append(
+                f"COHOMOLOGY_GEL_REQUIRED: Semantic hole detected (density={hole_density:.4f}). Recommend simplicial context injection."
+            )
+
+        ctx.result["Strategy_Synthesis"] = {
+            "recommendations": recommendations,
+            "pivot_count": len(recommendations),
+            "status": "COMPLETED" if recommendations else "STABLE",
+        }
+
+        if recommendations:
+            logger.info(f"StrategySynthesizer: Synthesized {len(recommendations)} architectural pivot(s).")
+
+        return ctx
+
+
 async def stage_topological_correction(ctx: PipelineContext) -> PipelineContext:
     """Stage 16: Apply Topological Error Correction Layer."""
-    ctx.result = topological_error_correction(ctx.result)
+    ctx.result = topological_error_correction(ctx.result, ctx.config)
     return ctx
 
 
@@ -1699,6 +1904,8 @@ async def stage_integrity_audit(ctx: PipelineContext) -> PipelineContext:
 class SerializationStage(PipelineStage):
     """Stage 18: Unified Serialization (avoids format divergence)."""
 
+    required_operators: list[str] = []
+
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         from reality_compiler.serialization import to_jsonable
 
@@ -1708,6 +1915,8 @@ class SerializationStage(PipelineStage):
 
 class HolonIdentityStage(PipelineStage):
     """Stage 12b: Enforce part-whole consistency (Holon Identity) during recursive folds."""  # Removed duplicate definition
+
+    required_operators: list[str] = ["RadonTransform", "MemoryLattice"]
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         if ctx.boundary_field is None or ctx.boundary_field.size == 0:
@@ -1792,9 +2001,9 @@ DEFAULT_PIPELINE: list[PipelineStageType] = register_pipeline(
         SCULPTDeconstructionStage(),
         stage_determinacy,
         stage_reseed,
+        DigestiveCycleStage(),
         stage_reconfigure_meta_priors,
         stage_allocative_sampling,
-        LexicalUnificationStage(),
         stage_distinction_field,
         stage_holographic_transform,
         stage_resonance_lock,
@@ -1807,7 +2016,7 @@ DEFAULT_PIPELINE: list[PipelineStageType] = register_pipeline(
         DeRhamCohomologyStage(),
         GroundingStage(),
         stage_omega_sync,
-        SovereignGovernor(),
+        SovereignGovernor(VitalityMonitor()),
         stage_sedenion_analysis,
         BottPeriodicityStage(),  # Insert Bott Periodicity Stage before Sedenion Analysis
         stage_lagrangian,
@@ -1827,6 +2036,7 @@ DEFAULT_PIPELINE: list[PipelineStageType] = register_pipeline(
         stage_emergence_classification,
         TorsionSaturationStage(),
         stage_aeonic_refraction,
+        StrategySynthesizerStage(),
         stage_result_assembly,
         stage_integrity_audit,
         stage_topological_correction,
@@ -1844,6 +2054,45 @@ def _replace_lagrangian_stage(
     if stage is stage_lagrangian:
         return lambda ctx: stage_lagrangian_with_wrapper(ctx, compute_lagrangian)
     return stage
+
+
+def _validate_required_operators(stages: list[PipelineStageType]) -> None:
+    """
+    Validate that all required operators for pipeline stages exist in the operator dictionary.
+    Raises RuntimeError if any required operator is missing.
+    """
+    from pathlib import Path
+
+    from reality_compiler.operator_meta import OPERATOR_DICTIONARY, load_operator_dictionary
+
+    # Try to load the dictionary (may not exist yet on first run)
+    dict_path = Path("operator_dictionary.yaml")
+    try:
+        if dict_path.exists():
+            load_operator_dictionary(str(dict_path))
+    except FileNotFoundError:
+        # Dictionary not yet generated; skip validation on first run
+        return
+
+    # Skip validation if dictionary is empty (no operators registered yet)
+    if not OPERATOR_DICTIONARY.operators:
+        return
+
+    available = set(OPERATOR_DICTIONARY.operators.keys())
+    missing = set()
+
+    for stage in stages:
+        if isinstance(stage, PipelineStage):
+            required = getattr(stage, "required_operators", [])
+            for op_name in required:
+                if op_name not in available:
+                    missing.add(f"{stage.name} -> {op_name}")
+
+    if missing:
+        raise RuntimeError(
+            f"Missing required operators in operator dictionary: {sorted(missing)}. "
+            f"Run 'python -m reality_compiler.operator_dictionary --output operator_dictionary.yaml' to regenerate."
+        )
 
 
 async def run_pipeline(
@@ -1953,10 +2202,10 @@ async def run_pipeline(
     stages = get_pipeline(pipeline_name) if pipeline is None else pipeline
 
     if compute_lagrangian is not None:
-        stages = [
-            _replace_lagrangian_stage(stage, compute_lagrangian)
-            for stage in stages
-        ]
+        stages = [_replace_lagrangian_stage(stage, compute_lagrangian) for stage in stages]
+
+    # Validate required operators against operator dictionary
+    _validate_required_operators(stages)
 
     emit_event(
         event_type=CompilationEventType.PIPELINE_STARTED,
@@ -2040,18 +2289,3 @@ async def run_pipeline(
     )
 
     return ctx.result
-
-
-__all__ = [
-    "PipelineContext",
-    "PipelineStage",
-    "PipelineStageType",
-    "PipelineRegistry",
-    "PIPELINE_REGISTRY",
-    "DEFAULT_PIPELINE",
-    "COMPILER_PIPELINE",
-    "register_pipeline",
-    "get_pipeline",
-    "get_pipeline_registry",
-    "run_pipeline",
-]

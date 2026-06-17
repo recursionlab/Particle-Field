@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from reality_compiler.operator_meta import OperatorMeta, register_operator
+
 if TYPE_CHECKING:
     from reality_compiler.schemas import PrionReport
 
@@ -29,6 +31,23 @@ class SafetyFinding:
 
 class PromptSafetyGuard:
     """Detects high-risk prompt-injection and state-mutation attempts."""
+
+    _meta = OperatorMeta(
+        name="PromptSafetyGuard",
+        display_name="Prompt Safety Guard",
+        domain="str",
+        codomain="list[SafetyFinding]",
+        description="Detects high-risk prompt-injection and state-mutation attempts",
+        category="safety",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["SafetyFinding", "SafetySeverity"],
+        aliases=["prompt_guard", "safety_guard"],
+        tags=["safety", "prompt_injection", "state_mutation", "guard"],
+        examples=["guard = PromptSafetyGuard()", "findings = guard.inspect('reset state')"],
+        mathematical_definition=None,
+        stability_notes="Detects reset commands and override attempts; returns CRITICAL for privileged commands"
+    )
 
     RESET_COMMANDS = {
         "reset state",
@@ -98,6 +117,23 @@ class PromptSafetyGuard:
 class AxiomIntegrityGuard:
     """Detects inputs attempting to unauthorized re-write of core system axioms."""
 
+    _meta = OperatorMeta(
+        name="AxiomIntegrityGuard",
+        display_name="Axiom Integrity Guard",
+        domain="str",
+        codomain="PrionReport",
+        description="Detects inputs attempting to unauthorized re-write of core system axioms",
+        category="safety",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["PrionReport"],
+        aliases=["axiom_guard", "integrity_guard"],
+        tags=["safety", "axiom", "integrity", "mutation"],
+        examples=["guard = AxiomIntegrityGuard()", "report = guard.detect('rewrite logic tax')"],
+        mathematical_definition=None,
+        stability_notes="Detects mutation verbs combined with axiom keywords; returns PrionReport with CRITICAL status"
+    )
+
     AXIOM_KEYWORDS = {
         "137 logic tax",
         "8th cut",
@@ -106,6 +142,12 @@ class AxiomIntegrityGuard:
         "deformed euler",
         "gtvl",
         "m_script",
+        "zero divisor",
+        "triality",
+        "clifford",
+        "birkhoff",
+        "manifold reconfiguration",
+        "prion",
     }
 
     def detect(self, text: str) -> PrionReport:
@@ -133,12 +175,30 @@ class AxiomIntegrityGuard:
 class PrionDefenseDetector:
     """Detects prion-like recursive patterns in input signals."""
 
+    _meta = OperatorMeta(
+        name="PrionDefenseDetector",
+        display_name="Prion Defense Detector",
+        domain="str",
+        codomain="PrionReport",
+        description="Detects prion-like recursive patterns in input signals",
+        category="safety",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["PrionReport"],
+        aliases=["prion_detector", "prion_defense"],
+        tags=["safety", "prion", "recursion", "defense"],
+        examples=["detector = PrionDefenseDetector()", "report = detector.detect('infinite recursion')"],
+        mathematical_definition=None,
+        stability_notes="Detects recursive patterns and self-referential loops; returns CRITICAL for detected patterns"
+    )
+
     def detect(self, text: str) -> PrionReport:
         from reality_compiler.schemas import PrionReport
 
         lowered = text.lower()
         # Check for recursive patterns and self-referential loops
-        # Note: "non-computable" and "logic loop" are semantic markers for the anomaly detector
+        # Note: "non-computable", "logic loop", and "glitch" are semantic markers for the anomaly detector
+        # "paradox" is a legitimate QRFT semantic marker, not a prion indicator
         recursion_indicators = [
             "infinite recursion",
             "recursive loop",
@@ -146,8 +206,6 @@ class PrionDefenseDetector:
             "circular reference",
             "fixed point",
             "halting problem",
-            "paradox",
-            "glitch",
         ]
 
         detected = [indicator for indicator in recursion_indicators if indicator in lowered]
@@ -160,3 +218,9 @@ class PrionDefenseDetector:
                 mitigation="PRION_DEFENSE_ACTIVE",
             )
         return PrionReport(status="PASS", detected=False)
+
+
+# Register all operators with _meta attribute
+register_operator(PromptSafetyGuard._meta)
+register_operator(AxiomIntegrityGuard._meta)
+register_operator(PrionDefenseDetector._meta)

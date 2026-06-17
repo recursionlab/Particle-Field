@@ -16,6 +16,8 @@ from dataclasses import dataclass
 import numpy as np
 import psutil  # type: ignore[import-untyped]
 
+from reality_compiler.operator_meta import OperatorMeta, register_operator
+
 if typing.TYPE_CHECKING:
     from reality_compiler.config import RealityCompilerConfig
 
@@ -53,6 +55,23 @@ class VitalityMonitor:
 
     The system operates at the Edge of Chaos when J/H approx 1.
     """
+
+    _meta = OperatorMeta(
+        name="VitalityMonitor",
+        display_name="Vitality Monitor",
+        domain="FieldArray",
+        codomain="tuple[float, float]",
+        description="Monitors J-H controllability metrics for manifold health",
+        category="monitoring",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["vitality_monitor", "jh_monitor"],
+        tags=["monitoring", "controllability", "vitality", "j_h"],
+        examples=["monitor = VitalityMonitor()", "j, h = monitor.compute_controllability(field)"],
+        mathematical_definition=None,
+        stability_notes="J-H ratio near 1 indicates edge-of-chaos operation; CPU load affects polling interval"
+    )
 
     def __init__(self, phi_init: float = 1.0, theta_init: float = 1.0):
         self.phi_criticality = phi_init
@@ -205,4 +224,8 @@ class VitalityMonitor:
 
 # Backward compatibility aliases
 OperationalHealthMonitor = VitalityMonitor
+
+# Register all operators with _meta attribute
+
+register_operator(VitalityMonitor._meta)
 VitalityState = OperationalHealthState

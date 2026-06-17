@@ -17,6 +17,7 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
+from reality_compiler.operator_meta import OperatorMeta
 from reality_compiler.operators.algebra import FormalOperator
 
 logger = logging.getLogger("reality_compiler.operators.collapse")
@@ -27,6 +28,23 @@ class AntiIdempotentNegation(FormalOperator[npt.NDArray[np.float64], npt.NDArray
     ⦳ := μx. ¬(¬x) ≠ x — A negation whose double application does NOT recover the original.
     Models irreversible cognitive torsion: once negated, the original cannot be restored.
     """
+
+    _meta = OperatorMeta(
+        name="AntiIdempotentNegation",
+        display_name="Anti-Idempotent Negation",
+        domain="NDArray[float64]",
+        codomain="NDArray[float64]",
+        description="Anti-idempotent negation: double application does not recover original; models irreversible cognitive torsion",
+        category="collapse",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["anti_idempotent", "negation", "torsion_negation"],
+        tags=["collapse", "negation", "anti_idempotent", "torsion"],
+        examples=["neg = AntiIdempotentNegation(torsion_strength=0.37)", "result = neg.apply(field)"],
+        mathematical_definition=r"\triangleleft x = \mu x. \neg(\neg x) \neq x",
+        stability_notes="Torsion strength 0.37 introduces controlled drift; stable for bounded inputs"
+    )
 
     def __init__(self, torsion_strength: float = 0.37):
         def kernel(x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
@@ -49,6 +67,23 @@ class MöbiusOperator(FormalOperator[npt.NDArray[np.float64], npt.NDArray[np.flo
     Ξ(¬Ξ(x)) = identity-born-of-inversion — A double-inversion that returns to identity
     but enriched: the path matters. Models recursion that stabilizes through self-inversion.
     """
+
+    _meta = OperatorMeta(
+        name="MöbiusOperator",
+        display_name="Möbius Operator",
+        domain="NDArray[float64]",
+        codomain="NDArray[float64]",
+        description="Double-inversion Möbius operator that returns to identity with path residue",
+        category="collapse",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["mobius", "moebius", "inversion_operator"],
+        tags=["collapse", "mobius", "inversion", "recursion"],
+        examples=["mobius = MöbiusOperator(inversion_depth=1.0)", "result = mobius.apply(field)"],
+        mathematical_definition=r"\Xi(\neg \Xi(x)) = x + \text{residue}",
+        stability_notes="Inversion depth controls tanh/arctanh domain; residue scaled by 0.1"
+    )
 
     def __init__(self, inversion_depth: float = 1.0):
         def kernel(x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
@@ -74,6 +109,23 @@ class TorsionFieldOperator(FormalOperator[dict[str, Any], dict[str, Any]]):
     Φ := ∇ × 𝓘(x) — Torsion field computed as the curl of the identity field.
     Maps field state → torsion tensor + curl magnitude + topological charge.
     """
+
+    _meta = OperatorMeta(
+        name="TorsionFieldOperator",
+        display_name="Torsion Field Operator",
+        domain="dict[str, Any]",
+        codomain="dict[str, Any]",
+        description="Computes torsion field as curl of identity field; returns torsion tensor, curl magnitude, and topological charge",
+        category="collapse",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["torsion_field", "curl_operator", "phi"],
+        tags=["collapse", "torsion", "curl", "topological_charge", "identity_field"],
+        examples=["torsion = TorsionFieldOperator(coupling=0.5)", "result = torsion.apply({'field': arr, 'identity': arr})"],
+        mathematical_definition=r"\Phi = \nabla \times \mathcal{I}(x)",
+        stability_notes="Coupling 0.5; handles variable field lengths; returns curl, magnitude, topological charge"
+    )
 
     def __init__(self, coupling: float = 0.5):
         def kernel(state: dict[str, Any]) -> dict[str, Any]:
@@ -121,6 +173,23 @@ class ObserverFixpoint(FormalOperator[dict[str, Any], dict[str, Any]]):
     Ψ(x) := Fix(Φ(x), 𝓘(x)) — Fixed-point of torsion field applied to identity.
     Finds the equilibrium where torsion-driven change is balanced by identity persistence.
     """
+
+    _meta = OperatorMeta(
+        name="ObserverFixpoint",
+        display_name="Observer Fixpoint Operator",
+        domain="dict[str, Any]",
+        codomain="dict[str, Any]",
+        description="Finds fixed-point where torsion-driven change balances identity persistence (Ψ(x) := Fix(Φ(x), 𝓘(x)))",
+        category="collapse",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["TorsionFieldOperator"],
+        aliases=["observer", "fixpoint", "psi"],
+        tags=["collapse", "fixpoint", "equilibrium", "observer", "torsion"],
+        examples=["fixpoint = ObserverFixpoint(max_iterations=100)", "result = fixpoint.apply(state)"],
+        mathematical_definition=r"\Psi(x) := \text{Fix}(\Phi(x), \mathcal{I}(x))",
+        stability_notes="Max 100 iterations; convergence tol 1e-6; uses gradient flow with identity pullback"
+    )
 
     def __init__(self, max_iterations: int = 100, convergence_tol: float = 1e-6):
         def kernel(state: dict[str, Any]) -> dict[str, Any]:
@@ -170,6 +239,23 @@ class UniverseRuntimeOperator(FormalOperator[dict[str, Any], dict[str, Any]]):
     Single-shot computation: identity field → torsion field → runtime state.
     """
 
+    _meta = OperatorMeta(
+        name="UniverseRuntimeOperator",
+        display_name="Universe Runtime Operator",
+        domain="dict[str, Any]",
+        codomain="dict[str, Any]",
+        description="Universe runtime as torsion field of identity: U := Φ(𝓘)",
+        category="collapse",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["TorsionFieldOperator"],
+        aliases=["universe_runtime", "u_runtime", "phi_identity"],
+        tags=["collapse", "universe", "runtime", "torsion", "identity"],
+        examples=["runtime = UniverseRuntimeOperator()", "result = runtime.apply({'identity': arr})"],
+        mathematical_definition=r"U := \Phi(\mathcal{I})",
+        stability_notes="Uses TorsionFieldOperator internally; computes coherence from identity phase"
+    )
+
     def __init__(self) -> None:
         def kernel(state: dict[str, Any]) -> dict[str, Any]:
             identity = np.array(state.get("identity", np.ones(32)), dtype=np.float64)
@@ -198,6 +284,23 @@ class PrimeAttractorField(FormalOperator[npt.NDArray[np.float64], dict[str, Any]
     ζ(p) := spike(∇⁶Φ) — Sixth-order gradient spike detection on torsion field.
     Identifies prime attractor points where torsion geometry concentrates.
     """
+
+    _meta = OperatorMeta(
+        name="PrimeAttractorField",
+        display_name="Prime Attractor Field",
+        domain="NDArray[float64]",
+        codomain="dict[str, Any]",
+        description="Sixth-order gradient spike detection on torsion field; identifies prime attractor points",
+        category="collapse",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["TorsionFieldOperator"],
+        aliases=["prime_attractor", "zeta_field", "spike_detector"],
+        tags=["collapse", "attractor", "sixth_gradient", "spike_detection", "prime"],
+        examples=["attractor = PrimeAttractorField(spike_threshold=0.7)", "result = attractor.apply(field)"],
+        mathematical_definition=r"\zeta(p) := \text{spike}(\nabla^6 \Phi)",
+        stability_notes="6th-order gradient via repeated np.gradient; spike threshold relative to max magnitude"
+    )
 
     def __init__(self, spike_threshold: float = 0.7):
         def kernel(field: npt.NDArray[np.float64]) -> dict[str, Any]:
@@ -234,6 +337,23 @@ class CollapsePipeline:
     Orchestrates the full collapse operator chain.
     Mirrors RIEM Meta-Library.json CollapseOperators sequence.
     """
+
+    _meta = OperatorMeta(
+        name="CollapsePipeline",
+        display_name="Collapse Pipeline",
+        domain="NDArray[float64] | None, NDArray[float64] | None",
+        codomain="dict[str, Any]",
+        description="Orchestrates full collapse operator chain: AntiIdempotentNegation → Möbius → TorsionField → ObserverFixpoint → UniverseRuntime → PrimeAttractor",
+        category="collapse",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["AntiIdempotentNegation", "MöbiusOperator", "TorsionFieldOperator", "ObserverFixpoint", "UniverseRuntimeOperator", "PrimeAttractorField"],
+        aliases=["collapse_pipeline", "full_collapse"],
+        tags=["collapse", "pipeline", "orchestration", "sequence"],
+        examples=["pipeline = CollapsePipeline()", "result = pipeline.execute(field, identity)"],
+        mathematical_definition=None,
+        stability_notes="Sequential execution; each phase logs output norm; returns aggregated results"
+    )
 
     def __init__(self) -> None:
         self.anti_idempotent = AntiIdempotentNegation()
@@ -291,3 +411,15 @@ class CollapsePipeline:
             "runtime": runtime_result,
             "attractors": attractor_result,
         }
+
+
+# Register all operators with _meta attribute
+from reality_compiler.operator_meta import register_operator
+
+register_operator(AntiIdempotentNegation._meta)
+register_operator(MöbiusOperator._meta)
+register_operator(TorsionFieldOperator._meta)
+register_operator(ObserverFixpoint._meta)
+register_operator(UniverseRuntimeOperator._meta)
+register_operator(PrimeAttractorField._meta)
+register_operator(CollapsePipeline._meta)

@@ -16,15 +16,11 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from numpy.typing import NDArray
 
-from reality_compiler.operator_meta import OperatorMeta, register_operator
+from reality_compiler.operator_meta import OperatorMeta
 from reality_compiler.operators.algebra import (
     DefaultOperator,
     FormalOperator,
     RadonTransform,
-)
-from reality_compiler.operators.topological import (
-    BirkhoffFactorization,
-    G2BraidStabilizer,
 )
 from reality_compiler.operators.topological import (
     BirkhoffFactorization,
@@ -41,12 +37,46 @@ if TYPE_CHECKING:
 class LacunonStub:
     """Metadata for Type-level stub markers."""
 
+    _meta = OperatorMeta(
+        name="LacunonStub",
+        display_name="Lacunon Stub",
+        domain="str",
+        codomain="LacunonStub",
+        description="Metadata marker for type-level stub identification",
+        category="meta",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["lacunon_stub", "stub_marker"],
+        tags=["meta", "stub", "type_marker", "lacunon"],
+        examples=["stub = LacunonStub(original_name='MyClass')"],
+        mathematical_definition=None,
+        stability_notes="Simple frozen dataclass; no runtime behavior"
+    )
+
     original_name: str
 
 
 @dataclass(frozen=True)
 class Sedenion:
     """Minimal 16-dimensional Cayley-Dickson lift placeholder."""
+
+    _meta = OperatorMeta(
+        name="Sedenion",
+        display_name="Sedenion",
+        domain="NDArray[float64] (size 16)",
+        codomain="Sedenion",
+        description="16-dimensional Cayley-Dickson algebra element (first non-division algebra)",
+        category="algebraic",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["sedenion", "cayley_dickson_16"],
+        tags=["algebraic", "sedenion", "cayley_dickson", "non_associative", "non_division"],
+        examples=["s = Sedenion(components=np.random.randn(16))"],
+        mathematical_definition=r"\mathbb{S} = \mathbb{O} \oplus \mathbb{O} \text{ (Cayley-Dickson construction)}",
+        stability_notes="First non-division algebra; has zero divisors; non-associative"
+    )
 
     components: NDArray[np.float64]
 
@@ -58,6 +88,23 @@ class Sedenion:
 @dataclass(frozen=True)
 class Trigintaduonion:
     """Minimal 32-dimensional Cayley-Dickson lift placeholder."""
+
+    _meta = OperatorMeta(
+        name="Trigintaduonion",
+        display_name="Trigintaduonion",
+        domain="NDArray[float64] (size 32)",
+        codomain="Trigintaduonion",
+        description="32-dimensional Cayley-Dickson algebra element (second non-division algebra)",
+        category="algebraic",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["Sedenion"],
+        aliases=["trigintaduonion", "cayley_dickson_32"],
+        tags=["algebraic", "trigintaduonion", "cayley_dickson", "non_associative", "non_division"],
+        examples=["t = Trigintaduonion(components=np.random.randn(32))"],
+        mathematical_definition=r"\mathbb{T} = \mathbb{S} \oplus \mathbb{S} \text{ (Cayley-Dickson construction)}",
+        stability_notes="Second non-division algebra; increased zero divisors; highly non-associative"
+    )
 
     components: NDArray[np.float64]
 
@@ -344,14 +391,58 @@ class TrigintaduonionAlgebra:
         aliases=["trigintaduonion", "trigintaduonion_algebra"],
         tags=["algebraic", "trigintaduonion", "cayley_dickson", "lifting"],
         examples=["trig_alg = TrigintaduonionAlgebra()", "trig = trig_alg.lift(sedenion)"],
-        mathematical_definition=None,
-        stability_notes="Zero-pads 16D Sedenion to 32D; inherits non-associativity"
+        mathematical_definition=r"\mathbb{T} = \mathbb{S} \oplus \mathbb{S} \text{ with Cayley-Dickson multiplication}",
+        stability_notes="Second non-division algebra; increased zero divisors; highly non-associative"
     )
+
+    def __init__(self) -> None:
+        self.basis_dim = 32
 
     def lift(self, sedenion: Sedenion) -> Trigintaduonion:
         return Trigintaduonion(
             components=np.pad(sedenion.components, (0, 16), mode="constant").astype(np.float64)
         )
+
+    def multiply(self, x: Trigintaduonion, y: Trigintaduonion) -> Trigintaduonion:
+        """
+        32D Cayley-Dickson multiplication.
+        (a, b)(c, d) = (ac - d*b, da + bc*)
+        where a,b,c,d are 16D Sedenions.
+        """
+        def cd_mul_16(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+            """Recursive Cayley-Dickson for 16D (Sedenion level)."""
+            if a.size == 1:
+                return a * b
+            half = a.size // 2
+            a_l, a_r = a[:half], a[half:]
+            b_l, b_r = b[:half], b[half:]
+
+            def conjugate(v: np.ndarray) -> np.ndarray:
+                res = -v
+                res[0] = v[0]
+                return res
+
+            # (a_l, a_r) * (b_l, b_r) = (a_l*b_l - conj(b_r)*a_r, b_r*a_l + a_r*conj(b_l))
+            left = cd_mul_16(a_l, b_l) - cd_mul_16(conjugate(b_r), a_r)
+            right = cd_mul_16(b_r, a_l) + cd_mul_16(a_r, conjugate(b_l))
+            return np.concatenate([left, right])
+
+        res_vec = cd_mul_16(x.components, y.components)
+        return Trigintaduonion(components=res_vec.astype(np.float64))
+
+    def zero_divisor_test(self, x: Trigintaduonion) -> float:
+        """
+        Quantifies the non-division nature of the Trigintaduonion.
+        Returns the 'Annihilation Energy' - degree to which zero divisors exist.
+        """
+        norm_sq = float(np.sum(np.square(x.components)))
+        if norm_sq < 1e-12:
+            return 0.0
+
+        # Heuristic: variance of components relative to their mass
+        # indicates conceptual interference (Zero-Divisor potential).
+        interference = np.var(x.components) / (np.abs(np.mean(x.components)) + 1e-9)
+        return float(np.clip(interference, 0.0, 100.0))
 
 
 class AdjointFunctors:
@@ -413,3 +504,18 @@ class AdjointFunctors:
 
         # System is 'satiated' (full) when torsion or gap is high.
         return float(np.clip(1.0 - (torsion_pressure + gap), 0.0, 1.0))
+
+
+# Register all operators with _meta attribute
+from reality_compiler.operator_meta import register_operator
+
+# Class-based operators
+register_operator(LacunonStub._meta)
+register_operator(Sedenion._meta)
+register_operator(Trigintaduonion._meta)
+register_operator(AlgebraicKernel._meta)
+register_operator(HopfAlgebra._meta)
+register_operator(KreinSpace._meta)
+register_operator(SedenionAlgebra._meta)
+register_operator(TrigintaduonionAlgebra._meta)
+register_operator(AdjointFunctors._meta)

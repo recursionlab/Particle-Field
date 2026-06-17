@@ -3,6 +3,7 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
+from reality_compiler.operator_meta import OperatorMeta
 from reality_compiler.types import MScript
 
 
@@ -11,6 +12,23 @@ class AdjointMonitor:
     Calculates higher-order reconstruction gaps to monitor execution drift.
     Verifies Beck's Tripleability across the 8th Gate boundary.
     """
+
+    _meta = OperatorMeta(
+        name="AdjointMonitor",
+        display_name="Adjoint Monitor",
+        domain="MScript | None, NDArray[float64]",
+        codomain="float",
+        description="Calculates reconstruction gaps and verifies Beck's Tripleability across the 8th Gate boundary",
+        category="monitoring",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["adjoint", "adjoint_monitor", "reconstruction_monitor"],
+        tags=["monitoring", "adjoint", "reconstruction", "becks_tripleability"],
+        examples=["gap = AdjointMonitor.calculate_reconstruction_gap(m_script, field)", "is_tripleable = AdjointMonitor.verify_becks_tripleability(op, state)"],
+        mathematical_definition=r"\text{gap} = \| \text{id} - (f^* \circ f_*) \|",
+        stability_notes="Uses tanh for bounded output; handles empty/None inputs"
+    )
 
     @classmethod
     def calculate_reconstruction_gap(cls, m_script: MScript | None, field: np.ndarray) -> float:
@@ -121,6 +139,23 @@ class SpectralGapMonitor:
     Birkhoff factorization to detect near-singularities.
     """
 
+    _meta = OperatorMeta(
+        name="SpectralGapMonitor",
+        display_name="Spectral Gap Monitor",
+        domain="NDArray[float64]",
+        codomain="dict[str, Any]",
+        description="Monitors spectral gap and condition numbers during Birkhoff factorization to detect near-singularities",
+        category="monitoring",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["BirkhoffFactorization"],
+        aliases=["spectral_gap", "spectral_monitor", "condition_monitor"],
+        tags=["monitoring", "spectral", "birkhoff", "condition_number", "singularity"],
+        examples=["health = SpectralGapMonitor.analyze_spectral_health(matrix)", "maslov = AdjointMonitor.track_maslov_index(flow)"],
+        mathematical_definition=None,
+        stability_notes="Uses SVD for condition number; statuses: HEALTHY, CAUTION, NEAR_SINGULAR, CRITICAL_GHOST_SECTOR"
+    )
+
     @classmethod
     def analyze_spectral_health(cls, matrix: npt.NDArray[np.float64]) -> dict[str, Any]:
         """
@@ -154,3 +189,10 @@ class SpectralGapMonitor:
             "min_singular_value": min_s,
             "max_singular_value": max_s,
         }
+
+
+# Register all operators with _meta attribute
+from reality_compiler.operator_meta import register_operator
+
+register_operator(AdjointMonitor._meta)
+register_operator(SpectralGapMonitor._meta)

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
+from reality_compiler.operator_meta import OperatorMeta
 from reality_compiler.types import FieldArray
 
 logger = logging.getLogger("reality_compiler.operators.complex_mapper")
@@ -19,6 +20,23 @@ logger = logging.getLogger("reality_compiler.operators.complex_mapper")
 @dataclass
 class ComplexState:
     """Complex representation of the boundary field."""
+
+    _meta = OperatorMeta(
+        name="ComplexState",
+        display_name="Complex State",
+        domain="FieldArray",
+        codomain="ComplexState",
+        description="Complex representation of boundary field with real/imag parts, phase, magnitude, and PT-symmetry flag",
+        category="algebraic",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["complex_state", "complex_representation"],
+        tags=["algebraic", "complex", "pt_symmetric", "state"],
+        examples=["state = ComplexState(real=arr, imag=grad, phase=ph, mag=mag)"],
+        mathematical_definition=None,
+        stability_notes="PT-symmetric flag indicates stable unitary phase"
+    )
 
     real_part: FieldArray
     imag_part: FieldArray
@@ -38,6 +56,23 @@ class ComplexStateMapper:
     - Real part = original field (position)
     - Imag part = field gradient (momentum/semantic intensity)
     """
+
+    _meta = OperatorMeta(
+        name="ComplexStateMapper",
+        display_name="Complex State Mapper",
+        domain="FieldArray",
+        codomain="ComplexState",
+        description="Projects real boundary field into complex plane using semantic intensity gradients for PT-symmetry",
+        category="algebraic",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["complex_mapper", "pt_mapper", "complex_state_mapper"],
+        tags=["algebraic", "complex", "pt_symmetric", "mapping", "glitch"],
+        examples=["mapper = ComplexStateMapper(pt_threshold=1.0)", "state = mapper.project_to_complex(field)"],
+        mathematical_definition=None,
+        stability_notes="PT threshold 1.0; gradient becomes imaginary part for PT-symmetry"
+    )
 
     def __init__(self, pt_threshold: float = 1.0):
         self.pt_threshold = pt_threshold
@@ -132,3 +167,10 @@ class ComplexStateMapper:
     def extract_real_boundary(self, complex_state: ComplexState) -> FieldArray:
         """Extract real boundary field from complex state."""
         return complex_state.real_part
+
+
+# Register all operators with _meta attribute
+from reality_compiler.operator_meta import register_operator
+
+register_operator(ComplexState._meta)
+register_operator(ComplexStateMapper._meta)

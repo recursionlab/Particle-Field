@@ -63,6 +63,18 @@ class OperatorMeta(BaseModel):
     }
 
 
+def register_operator(meta: OperatorMeta) -> None:
+    """Register an operator in the global dictionary."""
+    OPERATOR_DICTIONARY.add(meta)
+
+
+def auto_register(cls) -> type:
+    """Decorator to auto-register an operator class with _meta attribute."""
+    if hasattr(cls, "_meta") and isinstance(cls._meta, OperatorMeta):
+        register_operator(cls._meta)
+    return cls
+
+
 @dataclass
 class OperatorDictionary:
     """Centralized registry of all operator metadata."""
@@ -138,12 +150,12 @@ def load_operator_dictionary(path: str) -> OperatorDictionary:
 
     import yaml
 
-    path = Path(path)
-    if path.suffix in (".yaml", ".yml"):
-        with open(path) as f:
+    path_obj = Path(path)
+    if path_obj.suffix in (".yaml", ".yml"):
+        with open(path_obj) as f:
             data = yaml.safe_load(f)
-    elif path.suffix == ".json":
-        with open(path) as f:
+    elif path_obj.suffix == ".json":
+        with open(path_obj) as f:
             data = json.load(f)
     else:
         raise ValueError("Unsupported file format. Use .yaml, .yml, or .json")
@@ -161,18 +173,18 @@ def save_operator_dictionary(dict_obj: OperatorDictionary, path: str) -> None:
 
     import yaml
 
-    path = Path(path)
+    path_obj = Path(path)
     data = {
         "version": dict_obj.version,
         "generated_at": dict_obj.generated_at,
         "operators": dict_obj.to_dict(),
     }
 
-    if path.suffix in (".yaml", ".yml"):
-        with open(path, "w") as f:
+    if path_obj.suffix in (".yaml", ".yml"):
+        with open(path_obj, "w") as f:
             yaml.dump(data, f, default_flow_style=False, sort_keys=False)
-    elif path.suffix == ".json":
-        with open(path, "w") as f:
+    elif path_obj.suffix == ".json":
+        with open(path_obj, "w") as f:
             json.dump(data, f, indent=2)
     else:
         raise ValueError("Unsupported file format. Use .yaml, .yml, or .json")

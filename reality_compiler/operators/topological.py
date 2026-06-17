@@ -4,6 +4,15 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
+try:
+    import jax.numpy as jnp
+    from jax import jit
+    JAX_AVAILABLE = True
+except ImportError:
+    jnp = None
+    jit = None
+    JAX_AVAILABLE = False
+
 from reality_compiler.operator_meta import OperatorMeta
 
 logger = logging.getLogger(__name__)
@@ -17,16 +26,16 @@ class SymplecticMeaningMapper:
         display_name="Symplectic Meaning Mapper",
         domain="NDArray[float64], NDArray[float64]",
         codomain="float",
-        description="Calculates Hamiltonian flow for meaning conservation using symplectic geometry",
+        description="Calculates Hamiltonian for symplectic meaning conservation",
         category="topological",
         version="0.1.0",
         author="RealityCompiler Team",
         dependencies=[],
-        aliases=["symplectic", "hamiltonian_mapper"],
-        tags=["topological", "symplectic", "hamiltonian", "meaning"],
-        examples=["energy = SymplecticMeaningMapper.calculate_hamiltonian(q, p)"],
+        aliases=["symplectic_mapper", "hamiltonian_flow"],
+        tags=["topological", "symplectic", "hamiltonian"],
+        examples=["mapper = SymplecticMeaningMapper()", "H = mapper.calculate_hamiltonian(q, p)"],
         mathematical_definition=r"H(q,p) = \frac{1}{2}|p|^2 + \frac{1}{2}|q|^2",
-        stability_notes="Returns 0.0 for None/empty inputs"
+        stability_notes="Conservative system; energy conserved for smooth flows"
     )
 
     @staticmethod
@@ -44,27 +53,81 @@ class MorseTheoryPeakTracer:
         display_name="Morse Theory Peak Tracer",
         domain="NDArray[float64]",
         codomain="dict[str, Any]",
-        description="Traces Morse-theoretic critical points (peaks and valleys) in field data",
+        description="Detects critical points (peaks/valleys) in field data using Morse theory",
         category="topological",
         version="0.1.0",
         author="RealityCompiler Team",
         dependencies=[],
-        aliases=["morse", "peak_tracer"],
-        tags=["topological", "morse", "critical_points", "peaks"],
-        examples=["peaks = MorseTheoryPeakTracer.trace_peaks(field)"],
-        mathematical_definition=None,
-        stability_notes="Uses np.gradient and sign changes; requires 1D or flattenable array"
+        aliases=["morse_tracer", "peak_detector"],
+        tags=["topological", "morse", "critical_points", "peak_detection"],
+        examples=["tracer = MorseTheoryPeakTracer()", "result = tracer.trace_peaks(field)"],
+        mathematical_definition=r"\text{Critical points of } f: M \to \mathbb{R} \text{ where } df = 0",
+        stability_notes="Uses JAX when available for vectorized peak detection"
     )
+
+    @staticmethod
+    def _compute_peaks_valleys_numpy(field: np.ndarray):
+        grad = np.gradient(field)
+        signs = np.sign(grad)
+
+        # Peaks: where sign goes from positive to non-positive
+        peaks_mask = (signs[:-1] > 0) & (signs[1:] <= 0)
+        # Valleys: where sign goes from negative to non-negative
+        valleys_mask = (signs[:-1] < 0) & (signs[1:] >= 0)
+
+        indices = np.arange(1, len(signs))
+        return indices[peaks_mask], indices[valleys_mask]
 
     @staticmethod
     def trace_peaks(field: npt.NDArray[np.float64]) -> dict[str, Any]:
         if field is None or field.size == 0:
             return {"critical_points": 0, "peaks": [], "valleys": []}
-        grad = np.gradient(field.astype(float))
-        signs = np.sign(grad)
-        peaks = [int(i) for i in range(1, len(signs)) if signs[i - 1] > 0 and signs[i] <= 0]
-        valleys = [int(i) for i in range(1, len(signs)) if signs[i - 1] < 0 and signs[i] >= 0]
-        return {"critical_points": len(peaks) + len(valleys), "peaks": peaks, "valleys": valleys}
+
+        # Use JAX if available, fallback to NumPy
+        if JAX_AVAILABLE:
+            j_field = jnp.array(field.astype(float))
+            try:
+                peaks, valleys = MorseTheoryPeakTracer._compute_peaks_valleys_jax(j_field)
+                p_list = peaks.tolist()
+                v_list = valleys.tolist()
+            except Exception:
+                # Fallback to NumPy
+                peaks, valleys = MorseTheoryPeakTracer._compute_peaks_valleys_numpy(field)
+                p_list = peaks.tolist()
+                v_list = valleys.tolist()
+        else:
+            peaks, valleys = MorseTheoryPeakTracer._compute_peaks_valleys_numpy(field)
+            p_list = peaks.tolist()
+            v_list = valleys.tolist()
+
+        return {
+            "critical_points": len(p_list) + len(v_list),
+            "peaks": [int(i) for i in p_list],
+            "valleys": [int(i) for i in v_list],
+        }
+
+
+# Define JAX-accelerated method only when JAX is available
+if JAX_AVAILABLE:
+    @staticmethod
+    @jit
+    def _compute_peaks_valleys_jax(field: "jnp.ndarray"):
+        grad = jnp.gradient(field)
+        signs = jnp.sign(grad)
+
+        # Peaks: where sign goes from positive to non-positive
+        peaks_mask = (signs[:-1] > 0) & (signs[1:] <= 0)
+        # Valleys: where sign goes from negative to non-negative
+        valleys_mask = (signs[:-1] < 0) & (signs[1:] >= 0)
+
+        # Shifted by 1 because we are looking at intervals between indices
+        indices = jnp.arange(1, len(signs))
+        return indices[peaks_mask], indices[valleys_mask]
+
+    MorseTheoryPeakTracer._compute_peaks_valleys_jax = _compute_peaks_valleys_jax
+else:
+    # Define a dummy method to avoid AttributeError
+    MorseTheoryPeakTracer._compute_peaks_valleys_jax = staticmethod(lambda field: None)
 
 
 class CohomologyAuditor:
@@ -78,16 +141,16 @@ class CohomologyAuditor:
         display_name="Cohomology Auditor",
         domain="list[NDArray[float64]]",
         codomain="dict[str, Any]",
-        description="Audits H1 cohomology to detect gluing obstructions and validate global sections",
+        description="Validates H1 cohomology and sheaf gluing conditions",
         category="topological",
         version="0.1.0",
         author="RealityCompiler Team",
         dependencies=[],
-        aliases=["cohomology", "auditor", "h1_audit"],
-        tags=["topological", "cohomology", "h1", "gluing", "sheaf"],
-        examples=["report = CohomologyAuditor.check_gluing_condition(sections)", "report = CohomologyAuditor.validate_global_sections(field, torsion)"],
-        mathematical_definition=None,
-        stability_notes="H1 check uses pairwise differences; threshold 0.5 for obstruction"
+        aliases=["cohomology_auditor", "sheaf_guard"],
+        tags=["topological", "cohomology", "sheaf", "h1", "gluing"],
+        examples=["auditor = CohomologyAuditor()", "report = auditor.check_h1_cohomology(sections)"],
+        mathematical_definition=r"H^1(\mathcal{U}, \mathcal{F}) = \frac{Z^1(\mathcal{U}, \mathcal{F})}{B^1(\mathcal{U}, \mathcal{F})}",
+        stability_notes="Obstruction detected when torsor norm exceeds epsilon"
     )
 
     @classmethod
@@ -234,21 +297,58 @@ class DeRhamFormDetector:
     Detects 'Semantic Holes' (voids) where local field gradients fail to integrate globally.
     """
 
+    @classmethod
+    def detect_semantic_holes(
+        cls, current_field: np.ndarray, context_sections: list[np.ndarray]
+    ) -> dict[str, Any]:
+        """
+        Calculates the exterior derivative (d) of the 0-form (field) to identify
+        non-vanishing closed 1-forms that signal topological voids.
+        """
+        if not context_sections:
+            return {"status": "PASS", "hole_density": 0.0}
+
+        # Discrete Cohomology: A 'hole' is detected if the path integral
+        # of semantic transitions (gradients) doesn't vanish.
+
+        compatible = [s for s in context_sections if s.shape == current_field.shape]
+        if not compatible:
+            return {"status": "PASS", "hole_density": 0.0}
+
+        # Hole density is the normalized residue of the path integral around the sequence
+        gradients = [current_field - s for s in compatible]
+        net_flux = np.sum(gradients, axis=0)
+        hole_density = float(np.linalg.norm(net_flux) / (len(compatible) + 1e-9))
+
+        status = "HOLE_DETECTED" if hole_density > 0.15 else "PASS"
+        return {
+            "status": status,
+            "hole_density": hole_density,
+            "message": "De Rham hole analysis complete.",
+        }
+
+
+class DeRhamFormDetector:
+    """
+    Discrete De Rham Cohomology implementation for the semantic manifold.
+    Detects 'Semantic Holes' (voids) where local field gradients fail to integrate globally.
+    """
+
     _meta = OperatorMeta(
         name="DeRhamFormDetector",
         display_name="De Rham Form Detector",
         domain="NDArray[float64], list[NDArray[float64]]",
         codomain="dict[str, Any]",
-        description="Detects semantic holes via discrete De Rham cohomology (exterior derivative of 0-forms)",
+        description="Detects semantic holes using discrete De Rham cohomology",
         category="topological",
         version="0.1.0",
         author="RealityCompiler Team",
         dependencies=[],
-        aliases=["de_rham", "hole_detector"],
-        tags=["topological", "de_rham", "cohomology", "holes", "semantic_voids"],
-        examples=["result = DeRhamFormDetector.detect_semantic_holes(field, context_sections)"],
-        mathematical_definition=None,
-        stability_notes="Hole density > 0.15 triggers HOLE_DETECTED; requires compatible shapes"
+        aliases=["derham_detector", "hole_detector"],
+        tags=["topological", "derham", "cohomology", "semantic_holes"],
+        examples=["detector = DeRhamFormDetector()", "report = detector.detect_semantic_holes(field, sections)"],
+        mathematical_definition=r"H^k_{dR}(M) = \frac{\ker(d: \Omega^k \to \Omega^{k+1})}{\text{im}(d: \Omega^{k-1} \to \Omega^k)}",
+        stability_notes="Threshold-based detection; sensitive to field gradient coherence"
     )
 
     @classmethod
@@ -294,17 +394,25 @@ class RicciFlowReflow:
         display_name="Ricci Flow Reflow",
         domain="NDArray[float64], float",
         codomain="NDArray[float64]",
-        description="Evolves torsion tensor toward constant curvature via Ricci flow to eliminate UV singularities (Glitchons)",
+        description="Evolves torsion tensor toward constant curvature via Ricci flow",
         category="topological",
         version="0.1.0",
         author="RealityCompiler Team",
         dependencies=[],
-        aliases=["ricci_flow", "ricci_smoothing"],
-        tags=["topological", "ricci_flow", "smoothing", "glitchon"],
-        examples=["smoothed = RicciFlowReflow.evolve(torsion_matrix, eta=0.01)"],
-        mathematical_definition=r"\frac{dT}{dt} = -2 \cdot \text{Ricci}(T)",
-        stability_notes="Eta controls step size; small eta for stability; returns input unchanged for size <= 1"
+        aliases=["ricci_flow", "manifold_smoother"],
+        tags=["topological", "ricci_flow", "smoothing", "manifold"],
+        examples=["smoothed = RicciFlowReflow.evolve(torsion, eta=0.1)"],
+        mathematical_definition=r"\frac{\partial g}{\partial t} = -2 \text{Ric}(g)",
+        stability_notes="Converges for positive curvature; may develop singularities otherwise"
     )
+
+    @staticmethod
+    def _evolve_jax(torsion_matrix, eta: float):
+        """Vectorized Ricci evolution using JAX."""
+        eigenvals = jnp.linalg.eigvals(torsion_matrix)
+        mean_curvature = jnp.mean(jnp.abs(eigenvals))
+        ricci_deviation = torsion_matrix - mean_curvature * jnp.eye(torsion_matrix.shape[0])
+        return torsion_matrix - (2.0 * eta * ricci_deviation)
 
     @classmethod
     def evolve(cls, torsion_matrix: np.ndarray, eta: float) -> np.ndarray:
@@ -314,6 +422,10 @@ class RicciFlowReflow:
         """
         if torsion_matrix.size <= 1:
             return torsion_matrix
+
+        if JAX_AVAILABLE:
+            res = cls._evolve_jax(jnp.array(torsion_matrix.astype(float)), eta)
+            return np.array(res)
 
         # Ricci approximation: Deviation of the tensor from its spectral mean
         eigenvals = np.linalg.eigvals(torsion_matrix)
@@ -329,6 +441,22 @@ def topological_error_correction(result: dict[str, Any], config: Any = None) -> 
     Audits structural invariants and applies the Z120 Stabilizer.
     Prevents manifold discontinuity by reconciling the Logic Tax with the Maslov Index.
     """
+    topological_error_correction._meta = OperatorMeta(
+        name="topological_error_correction",
+        display_name="Topological Error Correction",
+        domain="dict[str, Any], Any",
+        codomain="dict[str, Any]",
+        description="Audits structural invariants and applies Z120 Stabilizer; reconciles Logic Tax with Maslov Index",
+        category="topological",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["BirkhoffFactorization", "G2BraidStabilizer"],
+        aliases=["topological_correction", "z120_correction"],
+        tags=["topological", "correction", "z120", "bps", "maslov"],
+        examples=["corrected = topological_error_correction(result, config)"],
+        mathematical_definition=None,
+        stability_notes="Applies Z120 stabilizer for null divisor; 8th cut at logic_tax threshold"
+    )
     audit = result.get("Topological_Audit", {"status": "PASS", "corrections": []})
     l_d = result.get("Lagrangian_L_D", 0.0)
     kappa = result.get("Semantic_Curvature_κ", 0.0)
@@ -339,13 +467,13 @@ def topological_error_correction(result: dict[str, Any], config: Any = None) -> 
     z120_order = getattr(config, "z120_stabilizer_order", 120) if config else 120
 
     # Z120 Invariant Residue Check: Resolving UV singularities (BPS state binding)
-    # Reaching Null Divisor status when curvature is minimized.
+    # Reaching Zero Divisor status when curvature is minimized.
     if abs(kappa) < z120_order / 10000.0:
         audit["status"] = "STABILIZED"
         audit["corrections"].append(
-            "Z120 Stabilizer: Null Divisor status reached. Resolving UV singularity. Binding BPS state."
+            "Z120 Stabilizer: Zero Divisor status reached. Resolving UV singularity. Binding BPS state."
         )
-        result["Null_Divisor_Residue"] = logic_tax / z120_order
+        result["Zero_Divisor_Residue"] = result.get("Zero_Divisor_Residue", 0.0) + (logic_tax / z120_order)
 
     # 8th Cut: Reconcile logic tax if energy exceeds threshold
     if l_d > logic_tax:
@@ -370,16 +498,16 @@ class BirkhoffFactorization:
         display_name="Birkhoff Factorization",
         domain="NDArray[float64]",
         codomain="tuple[NDArray[float64], NDArray[float64]]",
-        description="Factorizes matrix into analytic (A+) and polar (A-) components via SVD for spectral action renormalization",
+        description="Splits matrix into analytic and polar components via SVD",
         category="topological",
         version="0.1.0",
         author="RealityCompiler Team",
         dependencies=[],
-        aliases=["birkhoff", "birkhoff_factorization", "spectral_factorization"],
-        tags=["topological", "birkhoff", "svd", "factorization", "renormalization"],
-        examples=["a_plus, a_minus = BirkhoffFactorization.decompose(matrix)", "ratio = BirkhoffFactorization.convergence_ratio(matrix)"],
-        mathematical_definition=r"A = A_+ + A_- \text{ where } A_+ \text{ analytic, } A_- \text{ polar}",
-        stability_notes="Threshold based on mean singular values; convergence ratio = ||A+||/||A-||"
+        aliases=["birkhoff", "spectral_factorization"],
+        tags=["topological", "birkhoff", "svd", "renormalization"],
+        examples=["a_plus, a_minus = BirkhoffFactorization.decompose(matrix)"],
+        mathematical_definition=r"\phi = \phi_+ \cdot \phi_- \text{ with } \phi_+ \in H^\infty, \phi_- \in H^\infty_-",
+        stability_notes="Threshold = mean singular value; stable for well-conditioned matrices"
     )
 
     @classmethod
@@ -429,18 +557,18 @@ class G2BraidStabilizer:
     _meta = OperatorMeta(
         name="G2BraidStabilizer",
         display_name="G2 Braid Stabilizer",
-        domain="int (dimension), NDArray[float64]",
+        domain="NDArray[float64]",
         codomain="NDArray[float64]",
-        description="Stabilizes torsion matrix by projecting onto G2 Lie algebra invariants to prevent UV singularities",
+        description="Projects torsion matrix onto G2 invariant subspace",
         category="topological",
         version="0.1.0",
         author="RealityCompiler Team",
         dependencies=[],
-        aliases=["g2_stabilizer", "g2_braid"],
-        tags=["topological", "g2", "lie_algebra", "braid", "stabilization"],
-        examples=["stabilizer = G2BraidStabilizer(dimension=7)", "stable = stabilizer.stabilize(torsion_matrix)"],
-        mathematical_definition=None,
-        stability_notes="Enforces trace-free condition; pads/truncates to dimension 7 for G2 fundamental representation"
+        aliases=["g2_stabilizer", "braid_stabilizer"],
+        tags=["topological", "g2", "lie_algebra", "braid"],
+        examples=["stabilizer = G2BraidStabilizer(dimension=7)", "stable = stabilizer.stabilize(torsion)"],
+        mathematical_definition=r"\mathfrak{g}_2 = \{X \in \mathfrak{so}(7) : X \cdot \varphi = 0\} \text{ for } \varphi \text{ associative 3-form}",
+        stability_notes="Enforces trace-free condition; projects to 14D Lie algebra"
     )
 
     def __init__(self, dimension: int = 7):
@@ -466,6 +594,23 @@ class MolterOperator:
     Calculates the structural 'Molter' delta between successive state structures.
     Quantifies 'Metarecursive Drift' using an approximation of Tree Edit Distance (TED).
     """
+
+    _meta = OperatorMeta(
+        name="MolterOperator",
+        display_name="Molter Operator",
+        domain="dict[str, Any], dict[str, Any]",
+        codomain="float",
+        description="Quantifies structural drift between states using tree edit distance approximation",
+        category="topological",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["molter", "drift_calculator"],
+        tags=["topological", "drift", "tree_edit_distance", "metarecursive"],
+        examples=["op = MolterOperator()", "drift = op.calculate_drift(curr, prev)"],
+        mathematical_definition=r"D(S_n, S_{n-1}) = 1 - \frac{|S_n \cap S_{n-1}|}{|S_n \cup S_{n-1}|} \text{ (Jaccard on structural nodes)}",
+        stability_notes="Jaccard distance on structural node sets; stable for hierarchical data"
+    )
 
     @staticmethod
     def calculate_drift(s_curr: dict[str, Any], s_prev: dict[str, Any]) -> float:
@@ -509,3 +654,16 @@ class MolterOperator:
 
         # Jaccard Distance of the structural nodes as a proxy for TED
         return 1.0 - (len(intersection) / len(union))
+
+
+# Register all operators with _meta attribute
+from reality_compiler.operator_meta import register_operator
+
+register_operator(SymplecticMeaningMapper._meta)
+register_operator(MorseTheoryPeakTracer._meta)
+register_operator(CohomologyAuditor._meta)
+register_operator(DeRhamFormDetector._meta)
+register_operator(RicciFlowReflow._meta)
+register_operator(BirkhoffFactorization._meta)
+register_operator(G2BraidStabilizer._meta)
+register_operator(MolterOperator._meta)
