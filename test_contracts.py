@@ -17,10 +17,11 @@ def test_compile_request_rejects_empty_input() -> None:
     assert "input_signal" in str(exc.value)
 
 
-def test_compile_result_contract_from_legacy_result() -> None:
+@pytest.mark.asyncio
+async def test_compile_result_contract_from_legacy_result() -> None:
     """Legacy symbolic output should convert into the stable product contract."""
     compiler = RealityCompiler(RealityCompilerConfig(coherence_proxy=10.0))
-    raw = compiler.compile_reality("fold paradox unity")
+    raw = await compiler.compile_reality("fold paradox unity")
     legacy = raw.to_legacy_dict()
     contract = CompileResult.from_legacy_result(legacy)
 
@@ -42,10 +43,11 @@ def test_compile_result_contract_from_legacy_result() -> None:
     assert contract.dashboard_card["status"] in {"stable", "inspect", "low-confidence"}
 
 
-def test_compile_result_round_trips_to_legacy_dict() -> None:
+@pytest.mark.asyncio
+async def test_compile_result_round_trips_to_legacy_dict() -> None:
     """Stable contract should preserve compatibility with legacy dict consumers."""
     compiler = RealityCompiler(RealityCompilerConfig(coherence_proxy=10.0))
-    raw = compiler.compile_reality("stable contract")
+    raw = await compiler.compile_reality("stable contract")
     contract = CompileResult.from_legacy_result(raw)
     legacy = contract.to_legacy_dict()
 

@@ -1,9 +1,9 @@
 """
 Ghost Trace Manager - Stores residues of RecursiveCollapse for future re-seeding.
 
-GhostTraces act as Adelic Gluing points, allowing the system to use past failures
+Residues act as Adelic Gluing points, allowing the system to use past singularities
 as prior initializations to overcome "Barren Plateaus". They harvest the
-Identity Residue (lacunon charges and torsion context) from collapses.
+Identity Residue (void charges and torsion context) from structural collapses.
 """
 
 import logging
@@ -13,8 +13,9 @@ from typing import Any
 import numpy as np
 
 from reality_compiler.exceptions import RecursiveCollapse
+from reality_compiler.operator_meta import OperatorMeta
 
-logger = logging.getLogger("reality_compiler.memory.ghost_trace")
+logger = logging.getLogger("reality_compiler.memory.persistence_residue")
 
 
 class GhostTraceManager:
@@ -23,10 +24,27 @@ class GhostTraceManager:
 
     Each trace captures:
     - The collapse message and context
-    - Lacunon charges (ontological fuel)
+    - Void charges (ontological fuel)
     - Torsion residue from Associator Failure [A,B,C] ≠ 0
     - Semantic shear components for re-seeding
     """
+
+    _meta = OperatorMeta(
+        name="GhostTraceManager",
+        display_name="Ghost Trace Manager",
+        domain="RecursiveCollapse, list[float], NDArray[float64] | None",
+        codomain="str (trace_id)",
+        description="Manages ghost traces - residues of RecursiveCollapse events for re-seeding and Adelic Gluing",
+        category="memory",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["RecursiveCollapse"],
+        aliases=["ghost_trace", "ghost_manager", "collapse_residue"],
+        tags=["memory", "ghost_trace", "collapse", "residue", "adelic"],
+        examples=["manager = GhostTraceManager()", "trace_id = manager.store(error, charges, torsion)"],
+        mathematical_definition=None,
+        stability_notes="Uses UUID for trace_id; logs with ghost_message to avoid LogRecord collision"
+    )
 
     def __init__(self) -> None:
         self.ghost_traces: list[dict[str, Any]] = []

@@ -66,3 +66,7 @@ class FoldTransition:
             report["rerun_missing_std"] = 0.05
 
         return report
+
+
+# Backward compatibility alias
+AnomalyResolution = FoldTransition

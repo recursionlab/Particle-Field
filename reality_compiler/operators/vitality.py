@@ -1,9 +1,9 @@
 """
-Vitality Monitor - J-H Controllability Engine for Edge of Chaos operation.
+Operational Health Monitor - J-H Controllability Engine for Metastable Boundary operation.
 
 Implements Modal (J) and Average (H) controllability metrics to adjust the
-system's Φ (Criticality) and Θ (Metastability) oscillators. This ensures
-the system operates at the Edge of Chaos, balancing state-range exploration
+system's Φ (Criticality) and Θ (Metastability) oscillators. This telemetry ensures
+the manifold operates at the Metastable Boundary, balancing state-range exploration
 with integrative computation.
 """
 
@@ -25,14 +25,23 @@ logger = logging.getLogger("reality_compiler.operators.vitality")
 
 
 @dataclass
-class VitalityState:
-    """Current vitality state of the system."""
+class OperationalHealthState:
+    """Current operational health state of the manifold."""
 
     j_fluid: float = 0.0  # Modal controllability (novelty/exploration)
     h_cryst: float = 0.0  # Average controllability (stability/integration)
     phi_criticality: float = 1.0  # J-controllability bias
     theta_metastability: float = 1.0  # H-controllability bias
-    vitality_ratio: float = 1.0  # J/H ratio for phase detection
+    controllability_ratio: float = 1.0  # J/H ratio for phase detection
+
+    @property
+    def vitality_ratio(self) -> float:
+        """Alias for controllability_ratio for backward compatibility."""
+        return self.controllability_ratio
+
+    @vitality_ratio.setter
+    def vitality_ratio(self, value: float) -> None:
+        self.controllability_ratio = value
 
 
 class VitalityMonitor:
@@ -42,13 +51,13 @@ class VitalityMonitor:
     J (Modal/Fluid): Ability to reach specific goal states (high-frequency variance / novelty)
     H (Average/Crystallized): Overall stability/integration (low-frequency coherence / stability)
 
-    The system operates at the Edge of Chaos when J/H ≈ 1.
+    The system operates at the Edge of Chaos when J/H approx 1.
     """
 
     def __init__(self, phi_init: float = 1.0, theta_init: float = 1.0):
         self.phi_criticality = phi_init
         self.theta_metastability = theta_init
-        self.state = VitalityState()
+        self.state = OperationalHealthState()
         psutil.cpu_percent(interval=None)  # Initialize counter
 
     def compute_controllability(self, field: FieldArray) -> tuple[float, float]:
@@ -105,26 +114,24 @@ class VitalityMonitor:
             if "τ" in m_script_labels or "↺" in m_script_labels:
                 phi_bias *= 1.5
                 logger.debug(
-                    f"Vitality: Torsion/Loop labels detected. Boosting Phi to {phi_bias:.2f}"
+                    f"Telemetry: Torsion/Loop labels detected. Boosting Phi to {phi_bias:.2f}"
                 )
             # Unity (Ω) increases metastability (theta)
             if "Ω" in m_script_labels:
                 theta_bias *= 1.2
-                logger.debug(f"Vitality: Unity label detected. Boosting Theta to {theta_bias:.2f}")
+                logger.debug(f"Telemetry: Unity label detected. Boosting Theta to {theta_bias:.2f}")
 
-        # Van der Waals Exploration: Peer down alternate logic tracks if novel signal is low
+        # Stochastic Drift: Peer down alternate logic tracks if novel signal is low
         if j_fluid < 10.0:
-            logger.info(
-                "Vitality: Novelty low (dead end detected). Activating Van der Waals drift."
-            )
+            logger.debug("Telemetry: Low signal variance detected. Activating stochastic drift.")
             drift = np.random.uniform(0.7, 1.3)  # Increased volatility
         else:
             drift = np.random.uniform(0.95, 1.05)
 
         # Governor bias with drift
-        (phi_bias * j_fluid) / (theta_bias * h_cryst + 1e-9) * drift
+        _ = (phi_bias * j_fluid) / (theta_bias * h_cryst + 1e-9) * drift
 
-        # Update state # type: ignore
+        # Update state
         self.state.j_fluid = j_fluid
         self.state.h_cryst = h_cryst
         self.state.phi_criticality = phi_bias
@@ -145,7 +152,7 @@ class VitalityMonitor:
         """
         from reality_compiler.operators.adjoint import SpectralGapMonitor
 
-        load = psutil.cpu_percent(interval=None)  # type: ignore
+        load = psutil.cpu_percent(interval=None)
         spectral_health = {}
         if matrix is not None:
             spectral_health = SpectralGapMonitor.analyze_spectral_health(matrix)
@@ -164,7 +171,7 @@ class VitalityMonitor:
         )
 
     def is_at_edge_of_chaos(self, tolerance: float = 0.5) -> bool:
-        """Check if system is operating at Edge of Chaos (J/H ≈ 1)."""
+        """Check if system is operating at Edge of Chaos (J/H approx 1)."""
         ratio = self.state.vitality_ratio
         return abs(ratio - 1.0) < tolerance
 
@@ -183,7 +190,7 @@ class VitalityMonitor:
         High torsion (J/H > 1.5) + High CPU Peg (> 80%) = Increase poll interval.
         """
         cpu_load = psutil.cpu_percent(interval=None)
-        is_high_torsion = self.state.vitality_ratio > 1.5
+        is_high_torsion = self.state.controllability_ratio > 1.5
 
         if is_high_torsion:
             if cpu_load > 80.0:
@@ -193,4 +200,9 @@ class VitalityMonitor:
                 # Tighten interval if we have overhead
                 config.daemon_poll_ms = max(5, config.daemon_poll_ms - 5)
 
-        logger.debug(f"Vitality: daemon_poll_ms={config.daemon_poll_ms} (CPU: {cpu_load}%)")
+        logger.debug(f"Telemetry: poll_ms adjusted to {config.daemon_poll_ms} (CPU: {cpu_load}%)")
+
+
+# Backward compatibility aliases
+OperationalHealthMonitor = VitalityMonitor
+VitalityState = OperationalHealthState

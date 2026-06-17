@@ -16,9 +16,15 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from numpy.typing import NDArray
 
+from reality_compiler.operator_meta import OperatorMeta, register_operator
 from reality_compiler.operators.algebra import (
+    DefaultOperator,
     FormalOperator,
     RadonTransform,
+)
+from reality_compiler.operators.topological import (
+    BirkhoffFactorization,
+    G2BraidStabilizer,
 )
 from reality_compiler.operators.topological import (
     BirkhoffFactorization,
@@ -69,6 +75,23 @@ class AlgebraicKernel:
     RealityCompiler and future ARC/ghost/intent subsystems.
     """
 
+    _meta = OperatorMeta(
+        name="AlgebraicKernel",
+        display_name="Unified Algebraic Kernel",
+        domain="int (dimension)",
+        codomain="AlgebraicKernel",
+        description="Unified algebraic kernel composing Hopf algebra, Krein space, Sedenion/Trigintaduonion algebras, G2 stabilizer, Birkhoff renormalization, Radon transform, and Adjoint functors",
+        category="core",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["HopfAlgebra", "KreinSpace", "SedenionAlgebra", "TrigintaduonionAlgebra", "G2BraidStabilizer", "BirkhoffFactorization", "RadonTransform", "AdjointFunctors"],
+        aliases=["kernel", "algebraic_kernel"],
+        tags=["core", "kernel", "hopf", "krein", "sedenion", "g2", "birkhoff", "radon", "adjoint"],
+        examples=["kernel = AlgebraicKernel(dimension=32)", "a_plus, a_minus = kernel.birkhoff_renormalize(matrix)"],
+        mathematical_definition=None,
+        stability_notes="Requires dimension >= 4; Sedenion requires >=16; Trigintaduonion requires >=32"
+    )
+
     def __init__(self, dimension: int = 32) -> None:
         if dimension < 4:
             raise ValueError("dimension must be at least 4")
@@ -84,17 +107,19 @@ class AlgebraicKernel:
         self.adjoint = AdjointFunctors(dim_u=max(1, dimension // 2), dim_m=dimension)
         self._virtual_registry: dict[str, Any] = {}
 
-    def hopf_to_krein(self, op: FormalOperator) -> FormalOperator:
+    def hopf_to_krein(self, op: FormalOperator[Any, Any]) -> FormalOperator[Any, Any]:
         """Map a Hopf operator into a Krein-compatible pseudo-Hermitian operator."""
-        matrix = self.krein.project(self.hopf.lift(op.matrix.matrix))
-        return FormalOperator(
+        # Use the operator's kernel directly since FormalOperator doesn't have matrix attribute
+        return DefaultOperator(
             name=f"krein({op.name})",
-            matrix=matrix,
             kernel=op.kernel,
-            dimension=self.dimension,
+            domain_type=op.domain_type,
+            codomain_type=op.codomain_type,
         )
 
-    def meta_ground_infrastructure(self, class_name: str, fallback_logic: Callable) -> Any:
+    def meta_ground_infrastructure(
+        self, class_name: str, fallback_logic: Callable[..., Any]
+    ) -> Any:
         """
         Meta-eliminates the 'Missing Class' problem.
         If infrastructure is missing, provides a BPS-stabilized placeholder.
@@ -110,8 +135,7 @@ class AlgebraicKernel:
                 f"Milestone 1: Infrastructure Gap - {class_name} is missing. Injecting Lacunon Residue."
             )
 
-            stub_class = type(class_name, (object,), {"apply": fallback_logic, "is_virtual": True})
-            return stub_class
+            return type(class_name, (object,), {"apply": fallback_logic, "is_virtual": True})
 
     def sedenion_to_trigintaduonion(self, sedenion: Sedenion) -> Trigintaduonion:
         """Lift a 16D Sedenion into a 32D Trigintaduonion via zero-padding."""
@@ -146,7 +170,7 @@ class AlgebraicKernel:
             return np.asarray(torsion_matrix, dtype=np.float64)
         return self.g2.stabilize(np.asarray(torsion_matrix, dtype=np.float64))
 
-    def adjoint_precision_gap(self, op: FormalOperator) -> float:
+    def adjoint_precision_gap(self, op: FormalOperator[Any, Any]) -> float:
         """Measure pseudo-Hermitian adjoint precision for an operator."""
         return float(op.commutator_norm(op.adjoint()))
 
@@ -159,6 +183,23 @@ class AlgebraicKernel:
 
 class HopfAlgebra:
     """Lightweight Hopf-algebraic container for operator coproducts."""
+
+    _meta = OperatorMeta(
+        name="HopfAlgebra",
+        display_name="Hopf Algebra",
+        domain="int (dimension)",
+        codomain="HopfAlgebra",
+        description="Lightweight Hopf-algebraic container for operator coproducts and matrix lifting",
+        category="algebraic",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["hopf", "hopf_algebra"],
+        tags=["algebraic", "hopf", "coproduct", "lifting"],
+        examples=["hopf = HopfAlgebra(dimension=32)", "lifted = hopf.lift(matrix)"],
+        mathematical_definition=None,
+        stability_notes="Matrix lifting preserves submatrix structure; zero-pads to kernel dimension"
+    )
 
     def __init__(self, dimension: int = 4) -> None:
         self.dimension = dimension
@@ -178,6 +219,23 @@ class HopfAlgebra:
 class KreinSpace:
     """Indefinite metric space with pseudo-Hermitian projection support."""
 
+    _meta = OperatorMeta(
+        name="KreinSpace",
+        display_name="Krein Space",
+        domain="int (dimension)",
+        codomain="KreinSpace",
+        description="Indefinite metric space with pseudo-Hermitian projection support for operator mapping",
+        category="algebraic",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["krein", "krein_space"],
+        tags=["algebraic", "krein", "pseudo_hermitian", "indefinite_metric"],
+        examples=["krein = KreinSpace(dimension=32)", "projected = krein.project(matrix)"],
+        mathematical_definition=None,
+        stability_notes="Metric signature (-1, +1, ..., +1); projection is idempotent"
+    )
+
     def __init__(self, dimension: int = 4) -> None:
         self.dimension = dimension
         self.metric = np.eye(dimension, dtype=np.float64)
@@ -193,15 +251,102 @@ class KreinSpace:
 class SedenionAlgebra:
     """Sedenion algebra utilities."""
 
+    _meta = OperatorMeta(
+        name="SedenionAlgebra",
+        display_name="Sedenion Algebra",
+        domain="NDArray[float64] (size <= 16)",
+        codomain="Sedenion",
+        description="Sedenion algebra utilities for 16D Cayley-Dickson embedding and multiplication",
+        category="algebraic",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["Sedenion"],
+        aliases=["sedenion", "sedenion_algebra"],
+        tags=["algebraic", "sedenion", "cayley_dickson", "embedding"],
+        examples=["sedenion_alg = SedenionAlgebra()", "sedenion = sedenion_alg.embed(vector)"],
+        mathematical_definition=None,
+        stability_notes="Zero-pads input to 16D; multiplication is non-associative"
+    )
+
+    def __init__(self) -> None:
+        # Conjugation indices for Sedenion basis elements
+        self.basis_dim = 16
+
     def embed(self, vector: NDArray[np.float64]) -> Sedenion:
         arr = np.asarray(vector, dtype=np.float64)
         if arr.size < 16:
             arr = np.pad(arr, (0, 16 - arr.size))
         return Sedenion(components=arr[:16].astype(np.float64))
 
+    def multiply(self, x: Sedenion, y: Sedenion) -> Sedenion:
+        """
+        16D Cayley-Dickson multiplication.
+        (a, b)(c, d) = (ac - d*b, da + bc*)
+        """
+
+        def cd_mul(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+            dim = a.size
+            if dim == 1:
+                return a * b
+
+            half = dim // 2
+            a_l, a_r = a[:half], a[half:]
+            b_l, b_r = b[:half], b[half:]
+
+            # Recursive CD construction
+            # Result Left = (a_l * b_l) - (b_r_conj * a_r)
+            # Result Right = (b_r * a_l) + (a_r * b_l_conj)
+
+            def conjugate(v: np.ndarray) -> np.ndarray:
+                res = -v
+                res[0] = v[0]
+                return res
+
+            left = cd_mul(a_l, b_l) - cd_mul(conjugate(b_r), a_r)
+            right = cd_mul(b_r, a_l) + cd_mul(a_r, conjugate(b_l))
+            return np.concatenate([left, right])
+
+        res_vec = cd_mul(x.components, y.components)
+        return Sedenion(components=res_vec)
+
+    def zero_divisor_test(self, x: Sedenion) -> float:
+        """
+        Quantifies the non-division nature of the Sedenion.
+        Returns the 'Annihilation Energy' - the degree to which ||x||^2 != x * x*.
+        """
+        norm_sq = float(np.sum(np.square(x.components)))
+        if norm_sq < 1e-12:
+            return 0.0
+
+        # Sedenions are the first dimension to have zero-divisors (norm_sq != magnitude_sq)
+        # We check the failure of the alternative property: (xx)y = x(xy)
+        # Or simply finding a 'y' such that x*y = 0 despite x,y != 0.
+
+        # Heuristic: The variance of the Sedenion components relative to their mass
+        # indicates conceptual interference (Zero-Divisor potential).
+        interference = np.var(x.components) / (np.abs(np.mean(x.components)) + 1e-9)
+        return float(np.clip(interference, 0.0, 100.0))
+
 
 class TrigintaduonionAlgebra:
     """Trigintaduonion algebra utilities."""
+
+    _meta = OperatorMeta(
+        name="TrigintaduonionAlgebra",
+        display_name="Trigintaduonion Algebra",
+        domain="Sedenion",
+        codomain="Trigintaduonion",
+        description="Trigintaduonion algebra utilities for 32D Cayley-Dickson lifting from Sedenion",
+        category="algebraic",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["Sedenion", "Trigintaduonion"],
+        aliases=["trigintaduonion", "trigintaduonion_algebra"],
+        tags=["algebraic", "trigintaduonion", "cayley_dickson", "lifting"],
+        examples=["trig_alg = TrigintaduonionAlgebra()", "trig = trig_alg.lift(sedenion)"],
+        mathematical_definition=None,
+        stability_notes="Zero-pads 16D Sedenion to 32D; inherits non-associativity"
+    )
 
     def lift(self, sedenion: Sedenion) -> Trigintaduonion:
         return Trigintaduonion(
@@ -211,6 +356,23 @@ class TrigintaduonionAlgebra:
 
 class AdjointFunctors:
     """Minimal adjoint-functor pair proxy for reconstruction validation."""
+
+    _meta = OperatorMeta(
+        name="AdjointFunctors",
+        display_name="Adjoint Functors",
+        domain="int (dim_u), int (dim_m)",
+        codomain="AdjointFunctors",
+        description="Minimal adjoint-functor pair proxy for reconstruction validation (intent extraction and synthesis lifting)",
+        category="algebraic",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["adjoint_functors", "adjunction"],
+        tags=["algebraic", "adjoint", "functor", "adjunction", "reconstruction"],
+        examples=["adj = AdjointFunctors(dim_u=16, dim_m=32)", "gap = adj.isomorphism_error()"],
+        mathematical_definition=None,
+        stability_notes="Uses Frobenius norm for gap measurement; stable for dim_m >= dim_u"
+    )
 
     def __init__(self, dim_u: int, dim_m: int) -> None:
         self.dim_u = dim_u
@@ -246,7 +408,7 @@ class AdjointFunctors:
         Values near 1.0: Hungry/Stable.
         Values near 0.0: Full/Tear Risk. (kernel.py)
         """
-        torsion_pressure = torsion_magnitude / (coherence_proxy + 1e-9)  # type: ignore
+        torsion_pressure = torsion_magnitude / (coherence_proxy + 1e-9)
         gap = self.isomorphism_error()  # Corrected: self.adjoint.isomorphism_error() was recursive
 
         # System is 'satiated' (full) when torsion or gap is high.

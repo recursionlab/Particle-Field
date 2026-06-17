@@ -3,6 +3,7 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field
+
 from reality_compiler.field.torsion import TorsionTensor
 
 JSONValue = str | int | float | bool | None | dict[str, Any] | list[Any]
@@ -23,7 +24,7 @@ __all__ = [
 
 
 class WordSense(BaseModel):
-    """Represent unified syntax/semantics objects as foundational 'amino acid' sequences."""
+    """Represent unified syntax/semantics objects as foundational symbolic sequences."""
 
     token: str
     operator_label: str | None = Field(None, description="Symbolic operator label (e.g., Ξ, τ, Ω)")
@@ -36,7 +37,7 @@ class WordSense(BaseModel):
 
 
 class MScript(BaseModel):
-    """Polypeptide sequence of symbolic operators."""
+    """Ordered sequence of symbolic operators."""
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 

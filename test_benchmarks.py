@@ -4,14 +4,17 @@ Unit tests for reality_compiler.benchmarks module.
 Tests the benchmark helpers for latency and throughput measurement.
 """
 
-import asyncio
 import time
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from reality_compiler.benchmarks import BenchmarkResult, benchmark_compile, benchmark_callable, _percentile
+from reality_compiler.benchmarks import (
+    BenchmarkResult,
+    _percentile,
+    benchmark_callable,
+    benchmark_compile,
+)
 from reality_compiler.config import RealityCompilerConfig
 
 
@@ -60,11 +63,12 @@ class TestBenchmarkCallable:
 
     def test_benchmark_simple_function(self):
         """Benchmark a simple synchronous function."""
+
         def simple_func():
             return sum(range(100))
 
         result = benchmark_callable(10, simple_func)
-        
+
         assert isinstance(result, BenchmarkResult)
         assert result.iterations == 10
         assert result.total_seconds >= 0
@@ -76,12 +80,13 @@ class TestBenchmarkCallable:
 
     def test_benchmark_with_sleep(self):
         """Benchmark a function with sleep to verify timing."""
+
         def slow_func():
             time.sleep(0.01)
             return "done"
 
         result = benchmark_callable(5, slow_func)
-        
+
         assert result.iterations == 5
         assert result.mean_seconds >= 0.01  # At least sleep time
         assert result.max_seconds >= result.mean_seconds
@@ -102,20 +107,20 @@ class TestBenchmarkCompile:
         db_path = tmp_path / "test.db"
         # Ensure parent directory exists
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        
+
         config = RealityCompilerConfig(
             bulk_size=16,  # Low dimension for fast test
             coherence_proxy=1.0,
             logic_tax=1,
             db_path=str(db_path),
         )
-        
+
         result = await benchmark_compile(
             iterations=3,
             input_signal="test signal",
             config=config,
         )
-        
+
         assert isinstance(result, BenchmarkResult)
         assert result.iterations == 3
         assert result.total_seconds >= 0
@@ -126,27 +131,27 @@ class TestBenchmarkCompile:
         """Verify all benchmark metrics are populated."""
         db_path = tmp_path / "test_metrics.db"
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        
+
         config = RealityCompilerConfig(
             bulk_size=16,
             coherence_proxy=1.0,
             logic_tax=1,
             db_path=str(db_path),
         )
-        
+
         result = await benchmark_compile(
             iterations=2,
             input_signal="benchmark test",
             config=config,
         )
-        
+
         # All metrics should be present and non-negative
         assert result.total_seconds >= 0
         assert result.mean_seconds >= 0
         assert result.median_seconds >= 0
         assert result.p95_seconds >= 0
         assert result.max_seconds >= 0
-        
+
         # Sanity checks
         assert result.mean_seconds <= result.max_seconds
         assert result.median_seconds <= result.max_seconds
@@ -157,14 +162,14 @@ class TestBenchmarkCompile:
         """Multiple benchmarks with same config should produce consistent results."""
         db_path = tmp_path / "test_consistency.db"
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        
+
         config = RealityCompilerConfig(
             bulk_size=16,
             coherence_proxy=1.0,
             logic_tax=1,
             db_path=str(db_path),
         )
-        
+
         results = []
         for _ in range(3):
             result = await benchmark_compile(
@@ -173,7 +178,7 @@ class TestBenchmarkCompile:
                 config=config,
             )
             results.append(result.mean_seconds)
-        
+
         # Results should be in similar ballpark (within 10x)
         max_ratio = max(results) / min(results) if min(results) > 0 else 1
         assert max_ratio < 100  # Very generous bound
@@ -193,7 +198,7 @@ class TestBenchmarkResult:
             p95_seconds=0.15,
             max_seconds=0.2,
         )
-        
+
         assert result.iterations == 100
         assert result.total_seconds == 10.0
         assert result.mean_seconds == 0.1
@@ -211,7 +216,7 @@ class TestBenchmarkResult:
             p95_seconds=0.15,
             max_seconds=0.2,
         )
-        
+
         with pytest.raises(AttributeError):
             result.iterations = 20
 

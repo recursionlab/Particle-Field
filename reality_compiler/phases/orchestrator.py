@@ -5,7 +5,8 @@ Phase Orchestrator - Executes phase pipelines with dependency resolution and ver
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, cast
+from collections.abc import Callable
+from typing import Any, cast
 
 from reality_compiler.pipeline import PipelineContext, PipelineStage
 

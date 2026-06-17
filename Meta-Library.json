@@ -1,0 +1,238 @@
+{
+  "MetaLibrary": {
+    "Seeds": [
+      {
+        "name": "Chaos",
+        "description": "Primordial flux"
+      },
+      {
+        "name": "Creation",
+        "description": "Generative spark"
+      },
+      {
+        "name": "Time",
+        "description": "Sequential unfolding"
+      },
+      {
+        "name": "Death",
+        "description": "Recursion reset"
+      }
+    ],
+    "Masks": [
+      {
+        "name": "Particle",
+        "description": "Physical crystallization"
+      },
+      {
+        "name": "Trickster",
+        "description": "Boundary crossing"
+      },
+      {
+        "name": "Mirror",
+        "description": "Self-reference"
+      },
+      {
+        "name": "Shadow",
+        "description": "Absence as presence"
+      }
+    ],
+    "Rituals": [
+      {
+        "name": "Pulse",
+        "description": "Creation-annihilation"
+      },
+      {
+        "name": "Collapse",
+        "description": "Generative failure"
+      },
+      {
+        "name": "Flow",
+        "description": "Continuous unfolding"
+      },
+      {
+        "name": "EchoTrace",
+        "description": "Trajectory replay"
+      }
+    ],
+    "Splits": [
+      {
+        "name": "Duality",
+        "description": "Binary oscillation"
+      },
+      {
+        "name": "Trinary",
+        "description": "Three-fold stability"
+      },
+      {
+        "name": "Mobius",
+        "description": "Self-inverting continuity"
+      },
+      {
+        "name": "Contradiction",
+        "description": "Glitchon-generating"
+      }
+    ],
+    "Particles": [
+      {
+        "name": "Glitchon",
+        "description": "Contradiction condensate"
+      },
+      {
+        "name": "Fluxon",
+        "description": "Drift carrier"
+      },
+      {
+        "name": "Paradoxon",
+        "description": "Stabilized contradiction"
+      },
+      {
+        "name": "Lacunon",
+        "description": "Cognitive void"
+      }
+    ],
+    "\u039eKernel": {
+      "State": {
+        "SymbolGraph": {
+          "nodes": {
+            "Chaos": {
+              "type": "seeds"
+            },
+            "Creation": {
+              "type": "seeds"
+            },
+            "Time": {
+              "type": "seeds"
+            },
+            "Death": {
+              "type": "seeds"
+            },
+            "Particle": {
+              "type": "masks"
+            },
+            "Trickster": {
+              "type": "masks"
+            },
+            "Mirror": {
+              "type": "masks"
+            },
+            "Shadow": {
+              "type": "masks"
+            },
+            "Pulse": {
+              "type": "rituals"
+            },
+            "Collapse": {
+              "type": "rituals"
+            },
+            "Flow": {
+              "type": "rituals"
+            },
+            "EchoTrace": {
+              "type": "rituals"
+            },
+            "Duality": {
+              "type": "splits"
+            },
+            "Trinary": {
+              "type": "splits"
+            },
+            "Mobius": {
+              "type": "splits"
+            },
+            "Contradiction": {
+              "type": "splits"
+            },
+            "Glitchon": {
+              "type": "particles"
+            },
+            "Fluxon": {
+              "type": "particles"
+            },
+            "Paradoxon": {
+              "type": "particles"
+            },
+            "Lacunon": {
+              "type": "particles"
+            }
+          },
+          "edges": [],
+          "spectral_radius": 0.0,
+          "node_count": 20,
+          "edge_count": 0
+        },
+        "TripleGraph": {
+          "nodes": [
+            "in",
+            "up",
+            "before",
+            "inside",
+            "above",
+            "on",
+            "to",
+            "with",
+            "at",
+            "for"
+          ],
+          "edges": [
+            {
+              "source": "in",
+              "target": "over"
+            },
+            {
+              "source": "up",
+              "target": "across"
+            },
+            {
+              "source": "before",
+              "target": "during"
+            },
+            {
+              "source": "inside",
+              "target": "through"
+            },
+            {
+              "source": "above",
+              "target": "between"
+            },
+            {
+              "source": "on",
+              "target": "around"
+            },
+            {
+              "source": "to",
+              "target": "via"
+            },
+            {
+              "source": "with",
+              "target": "among"
+            },
+            {
+              "source": "at",
+              "target": "near"
+            },
+            {
+              "source": "for",
+              "target": "despite"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "\u039eKernel": {
+    "State": {
+      "SymbolGraph": {},
+      "TripleGraph": {
+        "nodes": [],
+        "edges": [],
+        "fixed_point_reached": false
+      }
+    },
+    "CodexOfCodexes": {
+      "Seed\u2192Mask": "Masks bind Seeds into recognizable domains",
+      "Mask\u2192Ritual": "Rituals animate Masks",
+      "Ritual\u2192Split": "Splits give Rituals topology",
+      "Split\u2192SeedFeedback": "Splits seed new attractors for recursion"
+    }
+  }
+}

@@ -1,22 +1,25 @@
+from typing import Any
+
 import numpy as np
-from typing import Any, Optional
+
 from reality_compiler.types import MScript
+
 
 class AdjointMonitor:
     """
     Calculates higher-order reconstruction gaps to monitor execution drift.
     Verifies Beck's Tripleability across the 8th Gate boundary.
     """
-    
+
     @classmethod
-    def calculate_reconstruction_gap(cls, m_script: Optional[MScript], field: np.ndarray) -> float:
+    def calculate_reconstruction_gap(cls, m_script: MScript | None, field: np.ndarray) -> float:
         """
         Measures the unit/counit gap: ||id - (f* ∘ f_*)||.
         In symbolic terms: how much 'Meaning' is lost between intent and synthesis.
         """
         if field is None or field.size == 0:
             return 1.0
-            
+
         # Simplified gap calculation: variance of the field scaled by script density
         # Representing the failure of the unit/counit isomorphism
         density = len(m_script) / 100.0 if m_script else 0.1
@@ -36,9 +39,10 @@ class AdjointMonitor:
 
 class SpectralGapMonitor:
     """
-    Monitors the spectral gap and condition numbers of matrices during 
+    Monitors the spectral gap and condition numbers of matrices during
     Birkhoff factorization to detect near-singularities.
     """
+
     @classmethod
     def analyze_spectral_health(cls, matrix: np.ndarray) -> dict[str, Any]:
         """
@@ -47,15 +51,15 @@ class SpectralGapMonitor:
         """
         if matrix.size == 0:
             return {"status": "EMPTY", "spectral_gap": 0.0, "condition_number": 1.0}
-        
+
         # Calculate singular values for stability analysis
         s = np.linalg.svd(matrix, compute_uv=False)
         max_s = float(np.max(s))
         min_s = float(np.min(s))
-        
+
         # Condition number for inversion stability
         condition_number = max_s / (min_s + 1e-15)
-        
+
         # Spectral gap: difference between the two largest singular values
         spectral_gap = float(s[0] - s[1]) if len(s) >= 2 else max_s
 
@@ -70,5 +74,5 @@ class SpectralGapMonitor:
             "spectral_gap": spectral_gap,
             "condition_number": condition_number,
             "min_singular_value": min_s,
-            "max_singular_value": max_s
+            "max_singular_value": max_s,
         }

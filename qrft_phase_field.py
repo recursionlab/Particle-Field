@@ -6,13 +6,13 @@ Models concepts as oscillating phase states instead of collapsing them.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 from typing import (
     Literal,
     TypedDict,
 )
 
-import sys
-from pathlib import Path
 # Ensure package discovery from research/
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 

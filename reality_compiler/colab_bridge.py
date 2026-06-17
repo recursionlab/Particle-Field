@@ -1,9 +1,11 @@
 import asyncio
 import json
 import logging
-import numpy as np
-from pathlib import Path
 import sys
+from pathlib import Path
+
+import numpy as np
+
 
 # Robustly find project root for local or remote Colab execution
 def find_project_root() -> Path:
@@ -15,6 +17,7 @@ def find_project_root() -> Path:
     if drive_path.exists():
         return drive_path
     return Path.cwd().parent
+
 
 project_root = find_project_root()
 if str(project_root) not in sys.path:

@@ -2,6 +2,7 @@ from typing import Any
 
 import numpy as np
 
+from reality_compiler.operator_meta import OperatorMeta
 from reality_compiler.operators.kernel import AlgebraicKernel
 from reality_compiler.types import FieldArray
 
@@ -11,6 +12,23 @@ class SedenionStateMapper:
     Maps the semantic field to a higher-dimensional Cayley-Dickson space (16D or 32D).
     Detects 'Zero-Divisor' contradictions where meanings annihilate each other.
     """
+
+    _meta = OperatorMeta(
+        name="SedenionStateMapper",
+        display_name="Sedenion State Mapper",
+        domain="FieldArray",
+        codomain="FieldArray",
+        description="Maps semantic field to 16D/32D Cayley-Dickson space; detects zero-divisor contradictions via triality automorphism",
+        category="algebraic",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=["AlgebraicKernel", "TrialityAutomorphism"],
+        aliases=["sedenion_mapper", "state_mapper"],
+        tags=["algebraic", "sedenion", "cayley_dickson", "triality", "zero_divisor"],
+        examples=["mapper = SedenionStateMapper(dimension=16)", "algebra_vec = mapper.map_to_algebra(field)"],
+        mathematical_definition=None,
+        stability_notes="Triality applies only for dim=16; lift to Trigintaduonion for dim=32"
+    )
 
     def __init__(
         self,
@@ -77,6 +95,23 @@ class CliffordLayer:
     Maps multivectors through a rotor-transformation space while
     routing non-associative remainders to the Torsion Spine.
     """
+
+    _meta = OperatorMeta(
+        name="CliffordLayer",
+        display_name="Clifford Layer",
+        domain="NDArray[float64]",
+        codomain="tuple[NDArray[float64], NDArray[float64]]",
+        description="Geometric scaling layer based on Clifford Algebra; maps multivectors through rotor transformations and routes non-associative remainders to Torsion Spine",
+        category="algebraic",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["clifford", "clifford_layer", "geometric_algebra"],
+        tags=["algebraic", "clifford", "geometric_algebra", "rotor", "torsion"],
+        examples=["layer = CliffordLayer(dim=32, logic_tax_threshold=137.0)", "transformed, remainder = layer.apply(multivector)"],
+        mathematical_definition=None,
+        stability_notes="Logic tax threshold 137.0 triggers torsion spine routing; returns identity on breach"
+    )
 
     def __init__(self, dim: int, logic_tax_threshold: float = 137.0):
         self.dim = dim

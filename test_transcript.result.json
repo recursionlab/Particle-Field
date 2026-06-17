@@ -1,0 +1,41 @@
+{
+  "run_id": "run-489c778d29f1",
+  "anchor_id": "ANC-e2ce62",
+  "lagrangian_l_d": 89427175.4124,
+  "reconstruction_gap": 0.875,
+  "semantic_curvature_kappa": 23.7248,
+  "field_emergence": "Omnion (Generative Meta-Rewrite)",
+  "still_whirl_airss": 0.3715,
+  "confidence_score": 0.6086,
+  "main_contradiction": "Glitchon fold transition triggered.",
+  "uncertainty": "A Glitchon fold was detected, so the result should be treated as a stabilized rerun rather than final truth.",
+  "summary": "Reality compilation produced Omnion (Generative Meta-Rewrite) with L_D=89427175.4124, gap=0.8750, and curvature=23.7248.",
+  "evidence": [
+    "Lagrangian Energy (L_D): 102202486.1856",
+    "Reconstruction Gap: 0.8750",
+    "Semantic Curvature (\u03ba): 23.7248",
+    "Birkhoff Ratio: 0.0000",
+    "Adjoint Gap: 0.000000",
+    "Semantic Shear: 0.000000",
+    "AIRSS Coherence: 0.3715",
+    "Field Emergence: Omnion (Generative Meta-Rewrite)",
+    "Glitch Signal: unknown",
+    "Intent Target: epistemic"
+  ],
+  "recommended_next_action": "Inspect the Glitchon report and rerun with the stabilized frame.",
+  "routing_target": "epistemic",
+  "routing_alignment_scores": {
+    "epistemic": 0.9999999995,
+    "ontic": 0.9999999995,
+    "morphic": 0.9999999995
+  },
+  "semantic_photons": [
+    {
+      "token": "i",
+      "operator": null,
+      "logic": "FEP_AXIS_SHIFT",
+      "axis": "priv_pub",
+      "charge": -0.2
+    }
+  ]
+}

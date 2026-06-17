@@ -34,7 +34,15 @@ class TestQRFTQualityImprovements(unittest.TestCase):
             await self.compiler.compile_reality("Test signal")
 
     async def test_reality_compiler_determinism(self):
-        config = RealityCompilerConfig(random_seed=42, alpha_val=0.1, beta_val=0.5, gamma_val=0.8, theta_val=1.0, eta_val=0.3, coherence_proxy=100.0)
+        config = RealityCompilerConfig(
+            random_seed=42,
+            alpha_val=0.1,
+            beta_val=0.5,
+            gamma_val=0.8,
+            theta_val=1.0,
+            eta_val=0.3,
+            coherence_proxy=100.0,
+        )
         comp1 = RealityCompiler(config)
         res1 = await comp1.compile_reality("Deterministic test")
 
@@ -127,6 +135,7 @@ class TestQRFTQualityImprovements(unittest.TestCase):
         report = CohomologyAuditor.sheaf_coherence_guard(sections)
         assert report["status"] == "OBSTRUCTED"
         assert report["h1_gap"] > 0.5
+
 
 if __name__ == "__main__":
     unittest.main()

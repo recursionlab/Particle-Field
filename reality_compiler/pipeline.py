@@ -1046,8 +1046,8 @@ class SovereignGovernor(PipelineStage):
     Adjusts eta and phi based on VitalityMonitor interoception.
     """
 
-    def __init__(self, vitality_monitor: VitalityMonitor):
-        self.vitality_monitor = vitality_monitor
+    def __init__(self, vitality_monitor: VitalityMonitor | None = None):
+        self.vitality_monitor = vitality_monitor or VitalityMonitor()
 
     async def execute(self, ctx: PipelineContext) -> PipelineContext:
         try:
@@ -1807,7 +1807,7 @@ DEFAULT_PIPELINE: list[PipelineStageType] = register_pipeline(
         DeRhamCohomologyStage(),
         GroundingStage(),
         stage_omega_sync,
-        SovereignGovernor(VitalityMonitor()),
+        SovereignGovernor(),
         stage_sedenion_analysis,
         BottPeriodicityStage(),  # Insert Bott Periodicity Stage before Sedenion Analysis
         stage_lagrangian,
@@ -2040,3 +2040,18 @@ async def run_pipeline(
     )
 
     return ctx.result
+
+
+__all__ = [
+    "PipelineContext",
+    "PipelineStage",
+    "PipelineStageType",
+    "PipelineRegistry",
+    "PIPELINE_REGISTRY",
+    "DEFAULT_PIPELINE",
+    "COMPILER_PIPELINE",
+    "register_pipeline",
+    "get_pipeline",
+    "get_pipeline_registry",
+    "run_pipeline",
+]

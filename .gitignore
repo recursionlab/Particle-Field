@@ -39,3 +39,6 @@ Thumbs.db
 # TypeScript dependencies
 extension/node_modules/
 node_modules/
+
+# Research residue and heavy logs
+residue_farm/

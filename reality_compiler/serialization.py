@@ -13,7 +13,7 @@ from dataclasses import asdict, is_dataclass
 from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
@@ -45,11 +45,13 @@ def to_jsonable(value: Any) -> JSONValue:
     if isinstance(value, (datetime, date)):
         return value.isoformat()
     if isinstance(value, Enum):
-        return value.value
-    if is_dataclass(value):
+        return cast(JSONValue, value.value)
+    if is_dataclass(value) and not isinstance(value, type):
         return to_jsonable(asdict(value))
     if hasattr(value, "model_dump"):
         return to_jsonable(value.model_dump(mode="json"))
+    if hasattr(value, "__dict__"):
+        return to_jsonable(value.__dict__)
     if isinstance(value, np.generic):
         return to_jsonable(value.item())
     if isinstance(value, np.ndarray):

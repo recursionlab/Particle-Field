@@ -116,19 +116,19 @@ class PLNFrontend:
     def _clamp(self, v: float, lo: float, hi: float) -> float:
         return max(lo, min(hi, v))
 
-    def _smallest_intersection_probability(self, sA: float, sB: float) -> float:
+    def _smallest_intersection_probability(self, sa: float, sb: float) -> float:
         """PLN book 5.2.2.2: smallest intersection probability."""
-        return self._clamp((sA + sB - 1.0) / sA if sA > 0 else 0.0, 0.0, 1.0)
+        return self._clamp((sa + sb - 1.0) / sa if sa > 0 else 0.0, 0.0, 1.0)
 
-    def _largest_intersection_probability(self, sA: float, sB: float) -> float:
+    def _largest_intersection_probability(self, sa: float, sb: float) -> float:
         """PLN book 5.2.2.2: largest intersection probability."""
-        return self._clamp(sB / sA if sA > 0 else 0.0, 0.0, 1.0)
+        return self._clamp(sb / sa if sa > 0 else 0.0, 0.0, 1.0)
 
-    def _conditional_probability_consistency(self, sA: float, sB: float, sAB: float) -> bool:
+    def _conditional_probability_consistency(self, sa: float, sb: float, sab: float) -> bool:
         """Check if conditional probability is consistent."""
-        return sA > 0 and self._smallest_intersection_probability(
-            sA, sB
-        ) <= sAB <= self._largest_intersection_probability(sA, sB)
+        return sa > 0 and self._smallest_intersection_probability(
+            sa, sb
+        ) <= sab <= self._largest_intersection_probability(sa, sb)
 
     def _deduction(self, *args: Any) -> TruthValue | None:
         """

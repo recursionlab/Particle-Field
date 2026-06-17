@@ -834,12 +834,10 @@ def test_categorical_adjoint():
     m_vector = np.array([0.5, -0.2, 0.8, 0.1])
     u_vector = np.array([0.9, -0.3])
 
-
     # 1. Project down using F
     sim.functor_f(m_vector)
     # 2. Lift up using G
     sim.functor_g(u_vector)
-
 
     # 3. Measure emergence/reconstruction loss: G(F(M)) != M
     sim.compute_emergence_loss(m_vector)
@@ -931,7 +929,6 @@ def main():
     test_modal_logic()
     test_law_of_missing()
     test_entropy_and_debugging()
-
 
 
 if __name__ == "__main__":

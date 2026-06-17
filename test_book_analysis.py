@@ -3,9 +3,10 @@
 Test QRFT on the Fermi Paradox transcript
 """
 
-import numpy as np
 import sys
 from pathlib import Path
+
+import numpy as np
 
 # Ensure package discovery from research/
 sys.path.append(str(Path(__file__).resolve().parent.parent))

@@ -11,12 +11,15 @@ class QRFTError(Exception):
     pass
 
 
-class RecursiveCollapse(QRFTError):  # noqa: N818
-    """Raised when the semantic field fails to reach a fixed point or hits a terminal gap."""
+class ManifoldCollapse(QRFTError):  # noqa: N818
+    """Raised when the field fails to reach a fixed point or hits a structural singularity."""
 
     def __init__(self, message: str, context: dict[str, Any]):
         super().__init__(message)
         self.context = context
+
+
+RecursiveCollapse = ManifoldCollapse  # Alias for backward compatibility
 
 
 class GlitchonError(QRFTError):

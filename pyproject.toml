@@ -87,6 +87,7 @@ select = [
     "RET", # flake8-return
     "PL",  # pylint
     "RUF", # ruff-specific
+    "F841", # unused variable
 ]
 ignore = [
     "E501",  # line too long (handled by line-length)

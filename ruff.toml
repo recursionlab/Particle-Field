@@ -36,6 +36,7 @@ ignore = [
 
 [lint.per-file-ignores]
 "test_*.py" = ["S101", "PT011"]
+"reality_compiler/reasoning/pln.py" = ["N806"]
 
 [format]
 quote-style = "double"

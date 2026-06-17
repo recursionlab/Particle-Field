@@ -1,4 +1,4 @@
-from abc import ABC
+from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import Any, TypeVar, Union, cast
 
@@ -32,6 +32,7 @@ class FormalOperator[T, U](ABC):
         self._domain_adapter = TypeAdapter(domain_type)
         self._codomain_adapter = TypeAdapter(codomain_type)
 
+    @abstractmethod
     def apply(self, state: T) -> U:
         try:
             # Strict domain validation
@@ -68,10 +69,10 @@ class FormalOperator[T, U](ABC):
             result = self.apply(s)
             # Handle negation for numeric types
             if isinstance(result, (int, float, np.number)):
-                return -result
+                return cast(U, -result)
             # For arrays, use numpy negation
             if isinstance(result, np.ndarray):
-                return -result
+                return cast(U, -result)
             # Fallback: return as-is (placeholder)
             return result
 
@@ -104,9 +105,11 @@ class FormalOperator[T, U](ABC):
         if isinstance(path_1, (int, float, np.number)) and isinstance(
             path_2, (int, float, np.number)
         ):
-            return path_1 - path_2
+            p1_any: Any = path_1
+            p2_any: Any = path_2
+            return p1_any - p2_any
         if isinstance(path_1, np.ndarray) and isinstance(path_2, np.ndarray):
-            return path_1 - path_2
+            return p1_any - p2_any
         # Fallback: return path_1 (placeholder)
         return path_1
 
@@ -129,7 +132,9 @@ class FormalOperator[T, U](ABC):
             or isinstance(res1, np.ndarray)
             and isinstance(res2, np.ndarray)
         ):
-            diff = res1 - res2
+            r1_any: Any = res1
+            r2_any: Any = res2
+            diff = r1_any - r2_any
         else:
             diff = 0.0
         return float(np.linalg.norm(diff))
@@ -138,9 +143,7 @@ class FormalOperator[T, U](ABC):
         if hasattr(other, "apply"):
             other_op = cast("FormalOperator[Any, Any]", other)
         else:
-            other_op = DefaultOperator(
-                "Const", lambda s: cast(float, other) * s, type(state), type(state)
-            )
+            other_op = DefaultOperator("Const", lambda s: other * s, type(state), type(state))
         ab = self.apply(other_op.apply(state))
         ba = other_op.apply(self.apply(state))
         return float(np.linalg.norm(np.array(ab) - np.array(ba)))
@@ -157,7 +160,8 @@ class FormalOperator[T, U](ABC):
 class DefaultOperator(FormalOperator[T, U]):
     """Concrete implementation of FormalOperator for standard kernels with inferred types."""
 
-    pass
+    def apply(self, state: T) -> U:
+        return super().apply(state)
 
 
 class OperatorRegistry:
@@ -214,7 +218,7 @@ class HeckeOperator(FormalOperator[npt.NDArray[np.float64], npt.NDArray[np.float
         super().__init__(name, self._modulate, npt.NDArray[np.float64], npt.NDArray[np.float64])
 
     def apply(self, state: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-        return self.kernel(state)
+        return cast(npt.NDArray[np.float64], self.kernel(state))
 
     def _modulate(self, eigensheaf: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         """Applies weight modulation to the eigensheaf components."""
@@ -275,21 +279,21 @@ class MobiusTransform:
         numerator = self.a @ z + self.b
         denominator = self.c @ z + self.d
         inv_den = np.linalg.inv(denominator)
-        return numerator @ inv_den
+        return cast(npt.NDArray[np.complex128], numerator @ inv_den)
 
 
-class TrialityAutomorphism(FormalOperator):
+class TrialityAutomorphism(FormalOperator[Any, Any]):
     """
     Enforces asymmetric attention flow by implementing the Sedenionic triality.
     Ensures that the map between associative sub-algebras remains non-normal.
     """
 
     def __init__(
-        self, name: str = "Triality", domain_type: type[T] = Any, codomain_type: type[U] = Any
+        self, name: str = "Triality", domain_type: type[Any] = Any, codomain_type: type[Any] = Any
     ):
         super().__init__(name, self._apply_triality, domain_type, codomain_type)
 
-    def apply(self, state: T) -> U:
+    def apply(self, state: Any) -> Any:
         return self.kernel(state)
 
     def _apply_triality(self, state: Any) -> Any:
@@ -319,7 +323,7 @@ def hopf_algebraic_merge(
         # The original code had op1 * op2 which is not defined for FormalOperator.
         # Assuming the intent was sequential application.
         # If the intent was a different algebraic product, this needs further definition.
-        def merged_kernel(s):
+        def merged_kernel(s: Any) -> Any:
             return op1.apply(op2.apply(s))
 
         return DefaultOperator(f"{op1.name}*{op2.name}", merged_kernel, Any, Any).apply(

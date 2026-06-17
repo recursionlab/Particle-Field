@@ -27,7 +27,11 @@ class DashboardRow:
 
     @property
     def status(self) -> str:
-        return self.result.dashboard_card.get("status", "unknown") if isinstance(self.result.dashboard_card, dict) else "unknown"
+        return (
+            self.result.dashboard_card.get("status", "unknown")
+            if isinstance(self.result.dashboard_card, dict)
+            else "unknown"
+        )
 
     @property
     def confidence(self) -> float:
@@ -108,7 +112,11 @@ def build_signature_figure(row: DashboardRow | None) -> go.Figure:
         fig.update_layout(title="No compiled rows yet")
         return fig
 
-    particles = row.result.raw_result.get("Particles", {}) if isinstance(row.result.raw_result, dict) else {}
+    particles = (
+        row.result.raw_result.get("Particles", {})
+        if isinstance(row.result.raw_result, dict)
+        else {}
+    )
     categories = list(particles.keys()) if isinstance(particles, dict) else []
     values = [float(particles[key]) for key in categories] if isinstance(particles, dict) else []
     fig = go.Figure(
@@ -144,7 +152,9 @@ def build_lagrangian_figure(rows: list[DashboardRow]) -> go.Figure:
             line={"color": "#8800ff"},
         )
     )
-    fig.update_layout(height=300, margin={"l": 0, "r": 0, "t": 0, "b": 0}, title="Lagrangian Health Trend")
+    fig.update_layout(
+        height=300, margin={"l": 0, "r": 0, "t": 0, "b": 0}, title="Lagrangian Health Trend"
+    )
     return fig
 
 
@@ -170,7 +180,9 @@ def build_drift_figure(rows: list[DashboardRow]) -> go.Figure:
 
 def render_rows(rows: list[DashboardRow]) -> None:
     if not rows:
-        st.info("No stable RealityCompiler runs found. Run the compiler through the Python API, VS Code extension, or state-backed bridge.")
+        st.info(
+            "No stable RealityCompiler runs found. Run the compiler through the Python API, VS Code extension, or state-backed bridge."
+        )
         return
 
     latest = rows[0]
@@ -182,7 +194,9 @@ def render_rows(rows: list[DashboardRow]) -> None:
     st.metric(
         "Lagrangian $L_D$",
         f"{latest.result.lagrangian_l_d:.4f}",
-        delta=round(latest.result.lagrangian_l_d - rows[1].result.lagrangian_l_d, 4) if len(rows) > 1 else 0,
+        delta=round(latest.result.lagrangian_l_d - rows[1].result.lagrangian_l_d, 4)
+        if len(rows) > 1
+        else 0,
     )
     st.metric("Reconstruction Gap", f"{latest.result.reconstruction_gap:.4f}")
 
@@ -207,7 +221,11 @@ def render_rows(rows: list[DashboardRow]) -> None:
         st.plotly_chart(build_drift_figure(rows), use_container_width=True)
 
     with st.expander("Latest trace"):
-        st.json(latest.result.raw_result.get("Trace", []) if isinstance(latest.result.raw_result, dict) else [])
+        st.json(
+            latest.result.raw_result.get("Trace", [])
+            if isinstance(latest.result.raw_result, dict)
+            else []
+        )
 
 
 def main() -> None:
@@ -216,8 +234,12 @@ def main() -> None:
     st.markdown("Stable contract view over compiled runs, metrics, and trace-ready state.")
 
     base_dir = Path(__file__).resolve().parent
-    state_path = Path(st.sidebar.text_input("SQLite state path", str(base_dir / "reality_state.db")))
-    legacy_path = Path(st.sidebar.text_input("Legacy JSON state path", str(base_dir / "qrft_mcp_state.json")))
+    state_path = Path(
+        st.sidebar.text_input("SQLite state path", str(base_dir / "reality_state.db"))
+    )
+    legacy_path = Path(
+        st.sidebar.text_input("Legacy JSON state path", str(base_dir / "qrft_mcp_state.json"))
+    )
 
     rows = load_sqlite_rows(state_path)
     legacy_rows = load_legacy_rows(legacy_path)

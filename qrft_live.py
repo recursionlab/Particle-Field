@@ -13,32 +13,33 @@ prints a QRFT hook block that can be pasted into any AI chat.
 """
 
 from __future__ import annotations
-import asyncio
+
 import argparse
-import uuid
-import os
+import asyncio
 import sys
+import uuid
 from pathlib import Path
 
 # Ensure package discovery if not installed in editable mode
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+
 from reality_compiler.compiler import RealityCompiler
 from reality_compiler.config import RealityCompilerConfig
 from reality_compiler.schemas import CompileResult
-
 from reality_compiler.serialization import dumps_json, load_json, save_json
 
 DEFAULT_STATE_FILE = Path("qrft_live_state.json")
 DEFAULT_MAX_HISTORY = 12
 TOKEN_RE = re.compile(r"[a-z0-9]+", re.IGNORECASE)
 
+
 def tokenize(text: str) -> list[str]:
     return TOKEN_RE.findall(text.lower())
+
 
 @dataclass
 class LiveState:
@@ -72,7 +73,7 @@ async def analyze_turn(state: LiveState, message: str, max_history: int) -> Comp
     previous_tokens = previous.get("tokens", []) if previous else []
 
     # Initialize RealityCompiler for actual analysis
-    config = RealityCompilerConfig(db_path=":memory:") # Use in-memory DB for live hook
+    config = RealityCompilerConfig(db_path=":memory:")  # Use in-memory DB for live hook
     compiler = RealityCompiler(config)
     await compiler.initialize()
 
@@ -87,12 +88,22 @@ async def analyze_turn(state: LiveState, message: str, max_history: int) -> Comp
         rc_next_move = compile_result.next_move
         # Fallback values for metrics not directly in CompileResult
         delta_psi = compile_result.confidence_score
-        delta_xi = abs(compile_result.lagrangian_l_d - (float(previous.get("recursion_depth", 0.0)) if previous else 0.0))
-        contradiction_cost = compile_result.glitchon_report.get("l_d_score", 0.0) if compile_result.glitchon_report else 0.0
+        delta_xi = abs(
+            compile_result.lagrangian_l_d
+            - (float(previous.get("recursion_depth", 0.0)) if previous else 0.0)
+        )
+        contradiction_cost = (
+            compile_result.glitchon_report.get("l_d_score", 0.0)
+            if compile_result.glitchon_report
+            else 0.0
+        )
         rc_confidence = compile_result.confidence_score
     except Exception as e:
         # Fallback to symbolic analysis if RC fails
-        print(f"Warning: RealityCompiler failed ({e}). Falling back to symbolic analysis.", file=sys.stderr)
+        print(
+            f"Warning: RealityCompiler failed ({e}). Falling back to symbolic analysis.",
+            file=sys.stderr,
+        )
         rc_lagrangian = 0.0
         rc_particles = {}
         rc_dominant_particle = "Neutral field"
@@ -105,20 +116,20 @@ async def analyze_turn(state: LiveState, message: str, max_history: int) -> Comp
         contradiction_cost = 0.0
 
     turn_number = len(state.turns) + 1
-    
+
     # Use CompileResult directly for metrics
     metrics = CompileResult(
-        run_id=f"live-{uuid.uuid4().hex[:12]}", # Generate a run_id
+        run_id=f"live-{uuid.uuid4().hex[:12]}",  # Generate a run_id
         text=message,
         tokens=tokens,
         phase_label=rc_dominant_particle,
         delta_psi=round(delta_psi, 3),
         delta_xi=round(delta_xi, 3),
         contradiction_cost=round(contradiction_cost, 3),
-        entropy_cost=round(0.0, 3), # Deprecated
-        collapse_risk=round(0.0, 3), # Deprecated
-        resonance_reward=round(0.0, 3), # Deprecated
-        stability_reward=round(0.0, 3), # Deprecated
+        entropy_cost=round(0.0, 3),  # Deprecated
+        collapse_risk=round(0.0, 3),  # Deprecated
+        resonance_reward=round(0.0, 3),  # Deprecated
+        stability_reward=round(0.0, 3),  # Deprecated
         lagrangian=round(rc_lagrangian, 3),
         particles={p.name: round(p.score, 3) for p in compile_result.particles},
         dominant_particle=rc_dominant_particle,
@@ -135,7 +146,7 @@ async def analyze_turn(state: LiveState, message: str, max_history: int) -> Comp
             "turn": metrics.turn,
             "text": metrics.text,
             "tokens": metrics.tokens,
-            "recursion_depth": round(rc_lagrangian, 3), # Using lagrangian as proxy for depth
+            "recursion_depth": round(rc_lagrangian, 3),  # Using lagrangian as proxy for depth
             "phase_label": metrics.phase_label,
             "delta_psi": metrics.delta_psi,
             "delta_xi": metrics.delta_xi,
@@ -145,7 +156,7 @@ async def analyze_turn(state: LiveState, message: str, max_history: int) -> Comp
             "resonance_reward": metrics.resonance_reward,
             "stability_reward": metrics.stability_reward,
             "lagrangian": metrics.lagrangian_l_d,
-            "particles": {k: v for k, v in metrics.particles.items()}, # Ensure serializable
+            "particles": {k: v for k, v in metrics.particles.items()},  # Ensure serializable
             "dominant_particle": metrics.dominant_particle,
             "trajectory": metrics.trajectory,
             "next_move": metrics.next_move,
@@ -157,11 +168,14 @@ async def analyze_turn(state: LiveState, message: str, max_history: int) -> Comp
     state.turns = state.turns[-max_history:]
     return metrics
 
+
 def compact_particle_line(particles: list[Any]) -> str:
     if not particles:
         return "Neutral field"
     # Assuming particles are CompileResult.Particle objects
-    return ", ".join(f"{p.name}={p.score:.2f}" for p in sorted(particles, key=lambda p: p.score, reverse=True))
+    return ", ".join(
+        f"{p.name}={p.score:.2f}" for p in sorted(particles, key=lambda p: p.score, reverse=True)
+    )
 
 
 def build_prompt_block(metrics: CompileResult, total_tension: float) -> str:
@@ -216,7 +230,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--reset", action="store_true", help="Clear QRFT conversation state")
     return parser.parse_args()
 
-async def main() -> int: # type: ignore
+
+async def main() -> int:  # type: ignore
     args = parse_args()
     state_path = Path(args.state_file)
 

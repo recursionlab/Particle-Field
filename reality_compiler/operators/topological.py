@@ -4,11 +4,30 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
+from reality_compiler.operator_meta import OperatorMeta
+
 logger = logging.getLogger(__name__)
 
 
 class SymplecticMeaningMapper:
     """Calculates Hamiltonian flow for meaning conservation."""
+
+    _meta = OperatorMeta(
+        name="SymplecticMeaningMapper",
+        display_name="Symplectic Meaning Mapper",
+        domain="NDArray[float64], NDArray[float64]",
+        codomain="float",
+        description="Calculates Hamiltonian flow for meaning conservation using symplectic geometry",
+        category="topological",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["symplectic", "hamiltonian_mapper"],
+        tags=["topological", "symplectic", "hamiltonian", "meaning"],
+        examples=["energy = SymplecticMeaningMapper.calculate_hamiltonian(q, p)"],
+        mathematical_definition=r"H(q,p) = \frac{1}{2}|p|^2 + \frac{1}{2}|q|^2",
+        stability_notes="Returns 0.0 for None/empty inputs"
+    )
 
     @staticmethod
     def calculate_hamiltonian(q: npt.NDArray[np.float64], p: npt.NDArray[np.float64]) -> float:
@@ -19,6 +38,23 @@ class SymplecticMeaningMapper:
 
 class MorseTheoryPeakTracer:
     """Traces Morse-theoretic critical points in field data."""
+
+    _meta = OperatorMeta(
+        name="MorseTheoryPeakTracer",
+        display_name="Morse Theory Peak Tracer",
+        domain="NDArray[float64]",
+        codomain="dict[str, Any]",
+        description="Traces Morse-theoretic critical points (peaks and valleys) in field data",
+        category="topological",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["morse", "peak_tracer"],
+        tags=["topological", "morse", "critical_points", "peaks"],
+        examples=["peaks = MorseTheoryPeakTracer.trace_peaks(field)"],
+        mathematical_definition=None,
+        stability_notes="Uses np.gradient and sign changes; requires 1D or flattenable array"
+    )
 
     @staticmethod
     def trace_peaks(field: npt.NDArray[np.float64]) -> dict[str, Any]:
@@ -36,6 +72,23 @@ class CohomologyAuditor:
     Audits topological properties of the field, particularly H1 cohomology
     to detect gluing obstructions and validate global sections.
     """
+
+    _meta = OperatorMeta(
+        name="CohomologyAuditor",
+        display_name="Cohomology Auditor",
+        domain="list[NDArray[float64]]",
+        codomain="dict[str, Any]",
+        description="Audits H1 cohomology to detect gluing obstructions and validate global sections",
+        category="topological",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["cohomology", "auditor", "h1_audit"],
+        tags=["topological", "cohomology", "h1", "gluing", "sheaf"],
+        examples=["report = CohomologyAuditor.check_gluing_condition(sections)", "report = CohomologyAuditor.validate_global_sections(field, torsion)"],
+        mathematical_definition=None,
+        stability_notes="H1 check uses pairwise differences; threshold 0.5 for obstruction"
+    )
 
     @classmethod
     def check_gluing_condition(cls, sections: list[np.ndarray]) -> dict[str, Any]:
@@ -137,32 +190,41 @@ class CohomologyAuditor:
         if not sections or len(sections) < 2:
             return {"status": "PASS", "h1_gap": 0.0, "torsors_detected": 0}
 
-        h1_gap_total = 0.0
+        residue_total = 0.0
         torsors_detected = 0
 
-        for i in range(len(sections) - 1):
-            s1 = sections[i]
-            s2 = sections[i + 1]
+        # Rigorous Boundary Operator Approximation (δ):
+        # We treat the sequence of sections as a 1-chain.
+        # A torsor exists if the 'curvature' of the gluing transitions is non-zero.
 
-            overlap_len = min(s1.shape[0], s2.shape[0])
-            if overlap_len == 0:
+        # Calculate 1-forms (transitions) between sections
+        transitions = [sections[i + 1] - sections[i] for i in range(len(sections) - 1)]
+
+        # The boundary operator applied to the 1-chain.
+        # In a stable global section (H1=0), the path integral of transitions
+        # across a simplicial cycle must vanish.
+        for i in range(len(transitions) - 1):
+            t1 = transitions[i]
+            t2 = transitions[i + 1]
+
+            # Measure the non-exactness (the 'torsor') between consecutive transitions
+            # This detects 'logical shear' where local section gluing fails.
+            overlap = min(t1.size, t2.size)
+            if overlap == 0:
                 continue
 
-            overlap_s1 = s1[:overlap_len]
-            overlap_s2 = s2[:overlap_len]
+            residue = float(np.linalg.norm(t1[:overlap] - t2[:overlap]))
 
-            discrepancy = float(np.linalg.norm(overlap_s1 - overlap_s2))
-
-            if discrepancy > epsilon:
+            if residue > epsilon:
                 torsors_detected += 1
-                h1_gap_total += discrepancy
+                residue_total += residue
 
         status = "OBSTRUCTED" if torsors_detected > 0 else "PASS"
         return {
             "status": status,
-            "h1_gap": float(h1_gap_total),
+            "h1_gap": float(residue_total / (len(sections) - 1)),
             "torsors_detected": torsors_detected,
-            "message": "H1 cohomology check completed.",
+            "message": "H1 cohomology boundary operator analysis completed.",
         }
 
 
@@ -171,6 +233,23 @@ class DeRhamFormDetector:
     Discrete De Rham Cohomology implementation for the semantic manifold.
     Detects 'Semantic Holes' (voids) where local field gradients fail to integrate globally.
     """
+
+    _meta = OperatorMeta(
+        name="DeRhamFormDetector",
+        display_name="De Rham Form Detector",
+        domain="NDArray[float64], list[NDArray[float64]]",
+        codomain="dict[str, Any]",
+        description="Detects semantic holes via discrete De Rham cohomology (exterior derivative of 0-forms)",
+        category="topological",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["de_rham", "hole_detector"],
+        tags=["topological", "de_rham", "cohomology", "holes", "semantic_voids"],
+        examples=["result = DeRhamFormDetector.detect_semantic_holes(field, context_sections)"],
+        mathematical_definition=None,
+        stability_notes="Hole density > 0.15 triggers HOLE_DETECTED; requires compatible shapes"
+    )
 
     @classmethod
     def detect_semantic_holes(
@@ -183,19 +262,19 @@ class DeRhamFormDetector:
         if not context_sections:
             return {"status": "PASS", "hole_density": 0.0}
 
-        # Compute 'closedness' of the semantic 1-form (gradient paths between sections)
-        # In H1=0 site, the path integral should vanish.
-        gradients = [
-            current_field - section
-            for section in context_sections
-            if section.shape == current_field.shape
-        ]
-        if not gradients:
+        # Discrete Cohomology: A 'hole' is detected if the path integral
+        # of semantic transitions (gradients) doesn't vanish.
+
+        compatible = [s for s in context_sections if s.shape == current_field.shape]
+        if not compatible:
             return {"status": "PASS", "hole_density": 0.0}
 
-        # Hole density measures the 'net flow' around semantic cycles
-        hole_density = float(np.linalg.norm(np.sum(gradients, axis=0)))
-        status = "HOLE_DETECTED" if hole_density > 0.75 else "PASS"
+        # Hole density is the normalized residue of the path integral around the sequence
+        gradients = [current_field - s for s in compatible]
+        net_flux = np.sum(gradients, axis=0)
+        hole_density = float(np.linalg.norm(net_flux) / (len(compatible) + 1e-9))
+
+        status = "HOLE_DETECTED" if hole_density > 0.15 else "PASS"
         return {
             "status": status,
             "hole_density": hole_density,
@@ -209,6 +288,23 @@ class RicciFlowReflow:
     Evolves the manifold (torsion tensor) toward constant curvature
     to eliminate UV singularities (Glitchons).
     """
+
+    _meta = OperatorMeta(
+        name="RicciFlowReflow",
+        display_name="Ricci Flow Reflow",
+        domain="NDArray[float64], float",
+        codomain="NDArray[float64]",
+        description="Evolves torsion tensor toward constant curvature via Ricci flow to eliminate UV singularities (Glitchons)",
+        category="topological",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["ricci_flow", "ricci_smoothing"],
+        tags=["topological", "ricci_flow", "smoothing", "glitchon"],
+        examples=["smoothed = RicciFlowReflow.evolve(torsion_matrix, eta=0.01)"],
+        mathematical_definition=r"\frac{dT}{dt} = -2 \cdot \text{Ricci}(T)",
+        stability_notes="Eta controls step size; small eta for stability; returns input unchanged for size <= 1"
+    )
 
     @classmethod
     def evolve(cls, torsion_matrix: np.ndarray, eta: float) -> np.ndarray:
@@ -228,19 +324,36 @@ class RicciFlowReflow:
         return torsion_matrix - (2.0 * eta * ricci_deviation)
 
 
-def topological_error_correction(result: dict[str, Any]) -> dict[str, Any]:
+def topological_error_correction(result: dict[str, Any], config: Any = None) -> dict[str, Any]:
     """
     Audits structural invariants and applies the Z120 Stabilizer.
-    Prevents manifold tearing by reconciling the Logic Tax with the Maslov Index.
+    Prevents manifold discontinuity by reconciling the Logic Tax with the Maslov Index.
     """
     audit = result.get("Topological_Audit", {"status": "PASS", "corrections": []})
     l_d = result.get("Lagrangian_L_D", 0.0)
+    kappa = result.get("Semantic_Curvature_κ", 0.0)
+
+    # Resolve constants from config or fall back to standard GTVL defaults
+    logic_tax = getattr(config, "logic_tax", 137.0) if config else 137.0
+    maslov_index = getattr(config, "maslov_index", 0.875) if config else 0.875
+    z120_order = getattr(config, "z120_stabilizer_order", 120) if config else 120
+
+    # Z120 Invariant Residue Check: Resolving UV singularities (BPS state binding)
+    # Reaching Null Divisor status when curvature is minimized.
+    if abs(kappa) < z120_order / 10000.0:
+        audit["status"] = "STABILIZED"
+        audit["corrections"].append(
+            "Z120 Stabilizer: Null Divisor status reached. Resolving UV singularity. Binding BPS state."
+        )
+        result["Null_Divisor_Residue"] = logic_tax / z120_order
 
     # 8th Cut: Reconcile logic tax if energy exceeds threshold
-    if l_d > 137.0:
+    if l_d > logic_tax:
         audit["status"] = "REPAIRED"
-        audit["corrections"].append("8th Cut: Reconciling logic tax via Maslov Index.")
-        result["Lagrangian_L_D"] = round(l_d * 0.875, 4)
+        audit["corrections"].append(
+            f"8th Cut: Reconciling {logic_tax} Tax via Maslov Index ({maslov_index})."
+        )
+        result["Lagrangian_L_D"] = round(l_d * maslov_index, 4)
 
     result["Topological_Audit"] = audit
     return result
@@ -251,6 +364,23 @@ class BirkhoffFactorization:
     Implements the factorization of the spectral action into analytic and polar components.
     Used to renormalize divergent potential in high-torsion fields.
     """
+
+    _meta = OperatorMeta(
+        name="BirkhoffFactorization",
+        display_name="Birkhoff Factorization",
+        domain="NDArray[float64]",
+        codomain="tuple[NDArray[float64], NDArray[float64]]",
+        description="Factorizes matrix into analytic (A+) and polar (A-) components via SVD for spectral action renormalization",
+        category="topological",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["birkhoff", "birkhoff_factorization", "spectral_factorization"],
+        tags=["topological", "birkhoff", "svd", "factorization", "renormalization"],
+        examples=["a_plus, a_minus = BirkhoffFactorization.decompose(matrix)", "ratio = BirkhoffFactorization.convergence_ratio(matrix)"],
+        mathematical_definition=r"A = A_+ + A_- \text{ where } A_+ \text{ analytic, } A_- \text{ polar}",
+        stability_notes="Threshold based on mean singular values; convergence ratio = ||A+||/||A-||"
+    )
 
     @classmethod
     def decompose(cls, matrix: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -286,7 +416,7 @@ class BirkhoffFactorization:
         norm_plus = float(np.linalg.norm(a_plus))
         norm_minus = float(np.linalg.norm(a_minus))
         if norm_minus == 0:
-            return float('inf')
+            return float("inf")
         return norm_plus / norm_minus
 
 
@@ -295,6 +425,23 @@ class G2BraidStabilizer:
     Handles the torsion during octonionic unbinding by enforcing G2 Lie algebra invariants.
     Prevents UV singularities in the distinction field.
     """
+
+    _meta = OperatorMeta(
+        name="G2BraidStabilizer",
+        display_name="G2 Braid Stabilizer",
+        domain="int (dimension), NDArray[float64]",
+        codomain="NDArray[float64]",
+        description="Stabilizes torsion matrix by projecting onto G2 Lie algebra invariants to prevent UV singularities",
+        category="topological",
+        version="0.1.0",
+        author="RealityCompiler Team",
+        dependencies=[],
+        aliases=["g2_stabilizer", "g2_braid"],
+        tags=["topological", "g2", "lie_algebra", "braid", "stabilization"],
+        examples=["stabilizer = G2BraidStabilizer(dimension=7)", "stable = stabilizer.stabilize(torsion_matrix)"],
+        mathematical_definition=None,
+        stability_notes="Enforces trace-free condition; pads/truncates to dimension 7 for G2 fundamental representation"
+    )
 
     def __init__(self, dimension: int = 7):
         self.dim = dimension
@@ -312,3 +459,53 @@ class G2BraidStabilizer:
         trace_correction = np.trace(torsion_matrix) / self.dim
         result: np.ndarray = torsion_matrix - trace_correction * np.eye(self.dim)
         return result
+
+
+class MolterOperator:
+    """
+    Calculates the structural 'Molter' delta between successive state structures.
+    Quantifies 'Metarecursive Drift' using an approximation of Tree Edit Distance (TED).
+    """
+
+    @staticmethod
+    def calculate_drift(s_curr: dict[str, Any], s_prev: dict[str, Any]) -> float:
+        """
+        Quantifies Symbol Drift between two state representations.
+
+        Args:
+            s_curr: Current structural state S_n
+            s_prev: Previous structural state S_{n-1}
+
+        Returns:
+            Normalized drift score [0, 1].
+        """
+        if not s_prev:
+            return 0.0
+
+        def get_structural_set(d: Any, path: str = "") -> set[tuple[str, str]]:
+            nodes = set()
+            if isinstance(d, dict):
+                for k, v in d.items():
+                    current_path = f"{path}/{k}"
+                    nodes.add((current_path, "dict"))
+                    nodes.update(get_structural_set(v, current_path))
+            elif isinstance(d, list):
+                for i, v in enumerate(d):
+                    current_path = f"{path}/{i}"
+                    nodes.add((current_path, "list"))
+                    nodes.update(get_structural_set(v, current_path))
+            else:
+                nodes.add((path, str(type(d).__name__)))
+            return nodes
+
+        struct_curr = get_structural_set(s_curr)
+        struct_prev = get_structural_set(s_prev)
+
+        if not struct_curr and not struct_prev:
+            return 0.0
+
+        intersection = struct_curr.intersection(struct_prev)
+        union = struct_curr.union(struct_prev)
+
+        # Jaccard Distance of the structural nodes as a proxy for TED
+        return 1.0 - (len(intersection) / len(union))

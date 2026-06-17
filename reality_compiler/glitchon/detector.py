@@ -69,7 +69,17 @@ class GlitchonDetector:
         return self._state.glitch_detected
 
     @property
+    def anomaly_detected(self) -> bool:
+        """Alias for glitch_detected for backward compatibility."""
+        return self._state.glitch_detected
+
+    @property
     def last_glitch_signal(self) -> dict[str, Any] | None:
+        return self._state.last_glitch_signal
+
+    @property
+    def last_anomaly_signal(self) -> dict[str, Any] | None:
+        """Alias for last_glitch_signal for backward compatibility."""
         return self._state.last_glitch_signal
 
     def detect(
@@ -410,10 +420,14 @@ class GlitchonDetector:
         if z2_charge != 0:
             signals.append(
                 Signal(
-                    kind="Glitchon",
+                    kind="Anomaly",
                     plane="COGNITION",
                     operator="Z2_STABILIZER",
                     evidence=["witten_anomaly", "self_duality", "hep_stability"],
                 )
             )
         return signals
+
+
+# Backward compatibility alias
+AnomalyDetector = GlitchonDetector

@@ -391,7 +391,7 @@ class CompileResult(BaseModel):
 
     def model_dump(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         """Return a JSON-safe stable contract dump."""
-        return to_jsonable(super().model_dump(*args, **kwargs))
+        return cast(dict[str, Any], to_jsonable(super().model_dump(*args, **kwargs)))
 
     def to_legacy_dict(self) -> dict[str, Any]:
         """Return the compatibility dict used by existing tests and integrations."""

@@ -27,9 +27,9 @@ A normal answer might say:
 
 > “Here are possible explanations.”
 
-QRFT says something different:
+QRFT implements a specific protocol:
 
-> “Hold the contradiction open. The tension itself is meaningful.”
+> “Maintain state superposition. The tension itself is quantifiable within the field.”
 
 So QRFT does not immediately collapse an idea into one answer. It tracks the **shape of the tension**.
 
@@ -175,43 +175,12 @@ That does not prove it is true. It means it is structurally interesting.
 
 ## 6. How to Use MRCOS Without Coding
 
-MRCOS is a recursive thinking mode.
+MRCOS is a recursive thinking mode. You can use it as a prompt for the AI to perform structured analysis:
 
-You do not need to run it manually. You can use it as a prompt for the AI.
-
-### 1. Inhale
-
-The AI takes in the question or contradiction.
-
-Do not answer yet.
-
-Ask the AI:
-
-> “Take this in first. What is the real tension inside this question?”
-
-### 2. Hold
-
-The AI keeps the contradiction alive.
-
-Ask:
-
-> “What would be lost if this contradiction were resolved too quickly?”
-
-### 3. Collapse
-
-The AI extracts the useful residue.
-
-Ask:
-
-> “What is the smallest meaningful insight here?”
-
-### 4. Exhale
-
-The AI turns the insight into a clearer form.
-
-Ask:
-
-> “Now express this in a way that preserves the tension but makes it usable.”
+1. **Ingest**: Ask the AI to identify the real tension inside a question before answering.
+2. **Evaluate**: Ask the AI what would be lost if the contradiction were resolved too quickly.
+3. **Synthesize**: Ask for the smallest meaningful insight that preserves the necessary tension.
+4. **Stabilize**: Express the result in a usable form that respects the underlying structural complexity.
 
 ---
 

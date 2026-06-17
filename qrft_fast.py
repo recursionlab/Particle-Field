@@ -96,7 +96,6 @@ def demo_fast_tracking():
         "Or maybe there's a great filter that destroys civilizations",
     ]
 
-
     for msg in messages:
         tracker.update_concept(msg)
 
@@ -110,7 +109,6 @@ def demo_fast_tracking():
 
     for _msg1, _msg2, _t in sorted(tensions, key=lambda x: -x[2])[:3]:
         pass
-
 
 
 if __name__ == "__main__":

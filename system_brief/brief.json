@@ -1,0 +1,122 @@
+{
+  "tensions": [
+    {
+      "id": "T-001",
+      "title": "GraphStore lacks vector search",
+      "description": "sqlite-vec integration needed for semantic graph queries",
+      "status": "active",
+      "owner": "",
+      "next_action": "Evaluate sqlite-vec python bindings",
+      "domain": "core",
+      "created": "",
+      "updated": "",
+      "notes": ""
+    },
+    {
+      "id": "T-002",
+      "title": "No MCP HTTP transport",
+      "description": "qrft_mcp_server.py uses stdio only; SSE needed for remote connections",
+      "status": "active",
+      "owner": "",
+      "next_action": "Add FastMCP SSE transport",
+      "domain": "pipeline",
+      "created": "",
+      "updated": "",
+      "notes": ""
+    },
+    {
+      "id": "T-003",
+      "title": "Pre-existing bugs in pipeline.py",
+      "description": "ResearchSynthesisStage was missing, Optional import missing in compiler.py",
+      "status": "resolved",
+      "owner": "",
+      "next_action": "",
+      "domain": "core",
+      "created": "",
+      "updated": "",
+      "notes": ""
+    },
+    {
+      "id": "T-004",
+      "title": "No property-based tests for new modules",
+      "description": "Hypothesis tests configured but not implemented for kernel, reasoning, governance",
+      "status": "active",
+      "owner": "",
+      "next_action": "Add @given tests",
+      "domain": "pipeline",
+      "created": "",
+      "updated": "",
+      "notes": ""
+    },
+    {
+      "id": "T-005",
+      "title": "CollapseOperators untested with real field data",
+      "description": "AntiIdempotentNegation, MobiusOperator etc need validation against pipeline",
+      "status": "active",
+      "owner": "",
+      "next_action": "Integration test with TorsionTensor",
+      "domain": "reasoning",
+      "created": "",
+      "updated": "",
+      "notes": ""
+    },
+    {
+      "id": "T-006",
+      "title": "\u039eKernel not wired into compilation pipeline",
+      "description": "XiKernel stands alone; should feed SymbolGraph into pipeline stages",
+      "status": "active",
+      "owner": "",
+      "next_action": "Add kernel stage to pipeline",
+      "domain": "pipeline",
+      "created": "",
+      "updated": "",
+      "notes": ""
+    },
+    {
+      "id": "T-007",
+      "title": "PLN inference engine not validated",
+      "description": "Deduction/induction/abduction formulas match K-PeTTA but untested",
+      "status": "active",
+      "owner": "",
+      "next_action": "Port K-PeTTA test cases",
+      "domain": "reasoning",
+      "created": "",
+      "updated": "",
+      "notes": ""
+    },
+    {
+      "id": "T-008",
+      "title": "System health not persisted across sessions",
+      "description": "LivingSystemBrief save/load works but not wired into RealityCompiler init",
+      "status": "active",
+      "owner": "",
+      "next_action": "Wire into compiler.initialize()",
+      "domain": "core",
+      "created": "",
+      "updated": "",
+      "notes": ""
+    }
+  ],
+  "documents": [],
+  "worklog": [
+    {
+      "timestamp": "2026-06-16T02:07:17.050488+00:00",
+      "action": "Verification test",
+      "details": "Testing system health",
+      "invariants_touched": []
+    },
+    {
+      "timestamp": "2026-06-16T02:09:07.912557+00:00",
+      "action": "Verification test",
+      "details": "Testing system health",
+      "invariants_touched": []
+    }
+  ],
+  "critical_path": [
+    "Fix pre-existing bugs (pipeline.py ResearchSynthesisStage, compiler.py Optional)",
+    "Wire \u039eKernel into pipeline as kernel stage",
+    "Add property-based tests for all new modules",
+    "Integrate CollapseOperators with TorsionTensor",
+    "Add FastMCP SSE transport"
+  ]
+}

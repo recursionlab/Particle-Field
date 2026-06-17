@@ -51,7 +51,9 @@ async def compile_payload(payload: dict[str, Any], state_path: str | None) -> di
 
     if state_path:
         await compiler.store.initialize()
-        await compiler.store.save_run(stable.run_id, request.model_dump(mode="json"), stable.model_dump(mode="json"))
+        await compiler.store.save_run(
+            stable.run_id, request.model_dump(mode="json"), stable.model_dump(mode="json")
+        )
 
     return stable.model_dump(mode="json")
 
@@ -79,9 +81,17 @@ def main(argv: list[str] | None = None) -> int:
         else:
             output = reset_state(args.state_path)
     except (ValidationError, ValueError) as exc:
-        output = {"status": "error", "summary": "Invalid RealityCompiler request.", "error": str(exc)}
+        output = {
+            "status": "error",
+            "summary": "Invalid RealityCompiler request.",
+            "error": str(exc),
+        }
     except Exception as exc:  # pragma: no cover - defensive bridge boundary
-        output = {"status": "error", "summary": "RealityCompiler bridge failure.", "error": str(exc)}
+        output = {
+            "status": "error",
+            "summary": "RealityCompiler bridge failure.",
+            "error": str(exc),
+        }
 
     output_text = dumps_json(output)
     sys.stdout.write(output_text + "\n")

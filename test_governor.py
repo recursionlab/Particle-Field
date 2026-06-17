@@ -6,7 +6,8 @@ Tests compute_controllability and deformed_euler_recurrence functions.
 
 import numpy as np
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given
+from hypothesis import strategies as st
 
 from reality_compiler.operators.governor import (
     compute_controllability,
@@ -105,7 +106,9 @@ class TestDeformedEulerRecurrence:
 class TestGovernorPropertyTests:
     """Property-based tests using Hypothesis."""
 
-    @given(st.lists(st.floats(min_value=-10, max_value=10, allow_nan=False), min_size=1, max_size=100))
+    @given(
+        st.lists(st.floats(min_value=-10, max_value=10, allow_nan=False), min_size=1, max_size=100)
+    )
     def test_controllability_returns_floats(self, field_data):
         """compute_controllability should always return two floats."""
         field = np.array(field_data)
@@ -113,7 +116,9 @@ class TestGovernorPropertyTests:
         assert isinstance(j_fluid, float)
         assert isinstance(h_cryst, float)
 
-    @given(st.lists(st.floats(min_value=-10, max_value=10, allow_nan=False), min_size=1, max_size=100))
+    @given(
+        st.lists(st.floats(min_value=-10, max_value=10, allow_nan=False), min_size=1, max_size=100)
+    )
     def test_j_fluid_non_negative(self, field_data):
         """J-fluidity (std) should always be non-negative."""
         field = np.array(field_data)
@@ -122,7 +127,7 @@ class TestGovernorPropertyTests:
 
     @given(
         st.floats(min_value=-100, max_value=100, allow_nan=False),
-        st.lists(st.floats(min_value=-10, max_value=10, allow_nan=False), min_size=0, max_size=20)
+        st.lists(st.floats(min_value=-10, max_value=10, allow_nan=False), min_size=0, max_size=20),
     )
     def test_deformed_euler_recurrence_preserves_sign_for_zero_charges(self, score, charges):
         """If all charges are zero, score should be unchanged."""
@@ -132,7 +137,7 @@ class TestGovernorPropertyTests:
 
     @given(
         st.floats(min_value=0.1, max_value=10, allow_nan=False),
-        st.lists(st.floats(min_value=0.1, max_value=10, allow_nan=False), min_size=1, max_size=10)
+        st.lists(st.floats(min_value=0.1, max_value=10, allow_nan=False), min_size=1, max_size=10),
     )
     def test_deformed_euler_recurrence_positive_charges_increase_score(self, score, charges):
         """Positive charges should increase the score."""
@@ -141,7 +146,9 @@ class TestGovernorPropertyTests:
 
     @given(
         st.floats(min_value=-10, max_value=-0.1, allow_nan=False),
-        st.lists(st.floats(min_value=-10, max_value=-0.1, allow_nan=False), min_size=1, max_size=10)
+        st.lists(
+            st.floats(min_value=-10, max_value=-0.1, allow_nan=False), min_size=1, max_size=10
+        ),
     )
     def test_deformed_euler_recurrence_negative_charges_effect(self, score, charges):
         """Negative charges with negative score: deformation makes result less negative."""

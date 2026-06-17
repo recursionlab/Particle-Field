@@ -15,7 +15,7 @@ The user stays in VS Code Chat. They do not run this script manually.
 """
 
 from __future__ import annotations
-import asyncio
+
 import argparse
 import logging
 import os
@@ -25,19 +25,14 @@ from pathlib import Path
 # Ensure package discovery if not installed in editable mode
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-import re
-from collections import defaultdict
-from collections.abc import Iterable
-from dataclasses import dataclass, field # type: ignore
+from dataclasses import dataclass, field  # type: ignore
 from pathlib import Path
-from typing import Any, Optional
 
 from mcp.server.fastmcp import FastMCP
 
 from reality_compiler.compiler import RealityCompiler
 from reality_compiler.config import RealityCompilerConfig
 from reality_compiler.schemas import CompileRequest, CompileResult
-from reality_compiler.state import AsyncStateStore
 from reality_compiler.serialization import dumps_json, load_json, save_json
 
 # Configure structured logging
@@ -53,14 +48,14 @@ logger = logging.getLogger("qrft_mcp_server")
 SUBSTACK_PAYLOAD = {
     "Building reality from structural fractures": {"op": "Δ", "target": "Reality"},
     "The geometry of language and quantum gaps": {"op": "Λ", "target": "Language"},
-    "THE QUANTUM PHYSICS OF MEANING": {"op": "Ψ", "target": "Semantics"}, # type: ignore
-    "Λ COHERENCE ENGINE": {"op": "Ω", "target": "Coherence"}, # type: ignore
-    "CONSCIOUSNESS IS THE MONOID": {"op": "⊙", "target": "Consciousness"}, # type: ignore
-    "Operator Field Theory of Meaning (OFTM)": {"op": "Ξ", "target": "Operators"}, # type: ignore
-    "Gödel’s Consequence from Structural Recursion": {"op": "¬", "target": "Logic"}, # type: ignore
-    "Tropical Geometry of Quantum ~ Spectral Recursion": {"op": "Φ", "target": "Spectrum"}, # type: ignore
-    "Identity Is A Mathematical Fixed Point": {"op": "fix", "target": "Identity"}, # type: ignore
-    "Reality Is A Recursive Breath Cycle": {"op": "ℜ", "target": "Time"}, # type: ignore
+    "THE QUANTUM PHYSICS OF MEANING": {"op": "Ψ", "target": "Semantics"},  # type: ignore
+    "Λ COHERENCE ENGINE": {"op": "Ω", "target": "Coherence"},  # type: ignore
+    "CONSCIOUSNESS IS THE MONOID": {"op": "⊙", "target": "Consciousness"},  # type: ignore
+    "Operator Field Theory of Meaning (OFTM)": {"op": "Ξ", "target": "Operators"},  # type: ignore
+    "Gödel’s Consequence from Structural Recursion": {"op": "¬", "target": "Logic"},  # type: ignore
+    "Tropical Geometry of Quantum ~ Spectral Recursion": {"op": "Φ", "target": "Spectrum"},  # type: ignore
+    "Identity Is A Mathematical Fixed Point": {"op": "fix", "target": "Identity"},  # type: ignore
+    "Reality Is A Recursive Feedback Cycle": {"op": "ℜ", "target": "Time"},  # type: ignore
 }
 
 
@@ -185,14 +180,17 @@ class LiveState:
 
 
 # Global compiler instance for the MCP server
-_compiler_instance: Optional[RealityCompiler] = None
+_compiler_instance: RealityCompiler | None = None
+
 
 async def get_compiler_instance() -> RealityCompiler:
     global _compiler_instance
     if _compiler_instance is None:
         config = RealityCompilerConfig(
             db_path="data/qrft_mcp_state.db",
-            **RealityCompilerConfig().model_dump(exclude={'db_path'}) # Provide all required fields
+            **RealityCompilerConfig().model_dump(
+                exclude={"db_path"}
+            ),  # Provide all required fields
         )
         _compiler_instance = RealityCompiler(config)
         await _compiler_instance.initialize()
@@ -255,24 +253,23 @@ async def qrft_analyze_turn(message: str, reset: bool = False, return_json: bool
         state_file = _state_path_from_env("qrft_mcp_state.json")
         if reset:
             # AsyncStateStore cleanup
-            await compiler.store.initialize() # type: ignore
-            async with compiler.store.connection() as db: # type: ignore
-                await db.execute("DELETE FROM runs") # Example reset
+            await compiler.store.initialize()  # type: ignore
+            async with compiler.store.connection() as db:  # type: ignore
+                await db.execute("DELETE FROM runs")  # Example reset
             if state_file.exists():
                 state_file.unlink()
             return dumps_json({"summary": "QRFT/MRCOS state reset successfully.", "turn": 1})
 
         # Enforce Request Schema
         request = CompileRequest(input_signal=message)
-        
+
         # Retrieve last 3 anchors to inform the bias (Historical Identity)
         history = await compiler.store.list_anchors(limit=3)
-        if history: # type: ignore
+        if history:  # type: ignore
             logger.info(f"Retrieved {len(history)} anchors for historical identity bias.")
 
         result: CompileResult = await compiler.compile_reality(
-            input_signal=request.input_signal,
-            is_rerun=request.is_rerun
+            input_signal=request.input_signal, is_rerun=request.is_rerun
         )
 
         if return_json:
@@ -284,7 +281,9 @@ async def qrft_analyze_turn(message: str, reset: bool = False, return_json: bool
         return dumps_json({"error": str(e), "type": "validation_error"})
     except Exception as e:
         logger.exception("Error analyzing turn")
-        return dumps_json({"error": "Internal server error", "type": "server_error", "details": str(e)})
+        return dumps_json(
+            {"error": "Internal server error", "type": "server_error", "details": str(e)}
+        )
 
 
 @mcp.tool()

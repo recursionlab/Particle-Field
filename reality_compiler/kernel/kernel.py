@@ -348,7 +348,11 @@ class XiKernel:
     - State persistence
     """
 
-    def __init__(self, library_path: str | Path | None = None, wolf_fn: Callable[[Any, dict[str, float]], str] | None = None):
+    def __init__(
+        self,
+        library_path: str | Path | None = None,
+        wolf_fn: Callable[[Any, dict[str, float]], str] | None = None,
+    ):
         self.library_path = Path(library_path) if library_path else Path("Meta-Library.json")
         self.library: dict[str, Any] = {}
         self.symbol_graph = SymbolGraph()

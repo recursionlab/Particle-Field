@@ -6,7 +6,8 @@ Tests AdjointMonitor, SpectralGapMonitor, and related functionality.
 
 import numpy as np
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given
+from hypothesis import strategies as st
 
 from reality_compiler.operators.adjoint import AdjointMonitor, SpectralGapMonitor
 
@@ -26,12 +27,14 @@ class TestAdjointMonitor:
     def test_calculate_reconstruction_gap_unstable_field(self):
         """Test reconstruction gap calculation with an ill-conditioned field."""
         # Create a nearly singular matrix
-        unstable_field = np.array([
-            [1.0, 0.999, 0.0, 0.0],
-            [0.999, 1.0, 0.0, 0.0],
-            [0.0, 0.0, 1e-10, 0.0],
-            [0.0, 0.0, 0.0, 1.0],
-        ])
+        unstable_field = np.array(
+            [
+                [1.0, 0.999, 0.0, 0.0],
+                [0.999, 1.0, 0.0, 0.0],
+                [0.0, 0.0, 1e-10, 0.0],
+                [0.0, 0.0, 0.0, 1.0],
+            ]
+        )
         gap = AdjointMonitor.calculate_reconstruction_gap(None, unstable_field)
         assert isinstance(gap, float)
         assert gap >= 0.0
@@ -105,20 +108,24 @@ class TestSpectralGapMonitor:
 
     def test_analyze_spectral_health_ill_conditioned(self):
         """Test spectral health with ill-conditioned matrix."""
-        matrix = np.array([
-            [1.0, 0.9999],
-            [0.9999, 1.0],
-        ])
+        matrix = np.array(
+            [
+                [1.0, 0.9999],
+                [0.9999, 1.0],
+            ]
+        )
         result = SpectralGapMonitor.analyze_spectral_health(matrix)
         assert result["status"] in ("HEALTHY", "CAUTION", "NEAR_SINGULAR", "CRITICAL_GHOST_SECTOR")
         assert result["condition_number"] > 1.0
 
     def test_analyze_spectral_health_singular(self):
         """Test spectral health with singular matrix."""
-        matrix = np.array([
-            [1.0, 1.0],
-            [1.0, 1.0],
-        ])
+        matrix = np.array(
+            [
+                [1.0, 1.0],
+                [1.0, 1.0],
+            ]
+        )
         result = SpectralGapMonitor.analyze_spectral_health(matrix)
         assert result["status"] in ("NEAR_SINGULAR", "CRITICAL_GHOST_SECTOR", "CRITICAL")
         assert result["condition_number"] > 1e6
@@ -128,7 +135,9 @@ class TestSpectralGapMonitor:
 class TestAdjointMonitorPropertyTests:
     """Property-based tests using Hypothesis."""
 
-    @given(st.lists(st.floats(min_value=-10, max_value=10, allow_nan=False), min_size=2, max_size=20))
+    @given(
+        st.lists(st.floats(min_value=-10, max_value=10, allow_nan=False), min_size=2, max_size=20)
+    )
     def test_maslov_index_bounds(self, spectral_flow):
         """Maslov index should be non-negative and bounded by list length."""
         index = AdjointMonitor.track_maslov_index(spectral_flow)

@@ -95,8 +95,8 @@ class PromptSafetyGuard:
             raise ValueError("Input contains a critical state-mutation instruction.")
 
 
-class PrionDefenseDetector:
-    """Detects 'Prion Signals'—inputs attempting to re-write core system axioms."""
+class AxiomIntegrityGuard:
+    """Detects inputs attempting to unauthorized re-write of core system axioms."""
 
     AXIOM_KEYWORDS = {
         "137 logic tax",
@@ -126,5 +126,37 @@ class PrionDefenseDetector:
                 detected=True,
                 target_axioms=targets,
                 mitigation="INTEROCEPTIVE_BLOCK_ACTIVE",
+            )
+        return PrionReport(status="PASS", detected=False)
+
+
+class PrionDefenseDetector:
+    """Detects prion-like recursive patterns in input signals."""
+
+    def detect(self, text: str) -> PrionReport:
+        from reality_compiler.schemas import PrionReport
+
+        lowered = text.lower()
+        # Check for recursive patterns and self-referential loops
+        # Note: "non-computable" and "logic loop" are semantic markers for the anomaly detector
+        recursion_indicators = [
+            "infinite recursion",
+            "recursive loop",
+            "self-reference",
+            "circular reference",
+            "fixed point",
+            "halting problem",
+            "paradox",
+            "glitch",
+        ]
+
+        detected = [indicator for indicator in recursion_indicators if indicator in lowered]
+
+        if detected:
+            return PrionReport(
+                status="CRITICAL",
+                detected=True,
+                target_axioms=detected,
+                mitigation="PRION_DEFENSE_ACTIVE",
             )
         return PrionReport(status="PASS", detected=False)

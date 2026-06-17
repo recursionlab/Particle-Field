@@ -60,11 +60,9 @@ def demo_chat_session():
         "But if it's a simulation, that would explain the silence...",
     ]
 
-
     for msg in chat:
         insights = assistant.process_message(msg)
         assistant.get_response_modifier(insights)
-
 
         if insights["tensions"]:
             for _t in insights["tensions"]:

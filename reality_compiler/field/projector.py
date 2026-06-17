@@ -1,3 +1,5 @@
+from typing import cast
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -26,13 +28,15 @@ def project_to_bulk(field_1d: NDArray[np.float64], bulk_size: int = 10) -> NDArr
 
     bulk = field_1d[indices] * (1.0 + potential[indices])
 
-    return bulk.reshape((bulk_size, bulk_size, bulk_size))
+    return cast(
+        NDArray[np.float64], bulk.reshape((bulk_size, bulk_size, bulk_size)).astype(np.float64)
+    )
 
 
 def holographic_reduction(bulk: NDArray[np.float64]) -> NDArray[np.float64]:
     """
     Reduces a 3D Bulk back to a 1D Boundary Field.
-    This is the holographic 'Exhale' step.
+    This is the holographic reduction step.
     """
     if bulk.size == 0:
         return np.array([])
@@ -49,7 +53,8 @@ def holographic_reduction(bulk: NDArray[np.float64]) -> NDArray[np.float64]:
 
     # Apply a non-linear stability filter to prevent informational collapse
     # (Simulating the 'Still Whirl' effect)
-    return np.tanh(boundary) * np.std(bulk)
+    result = np.tanh(boundary) * np.std(bulk)
+    return cast(NDArray[np.float64], result.astype(np.float64))
 
 
 def analyze_directed_flow(field: np.ndarray) -> tuple[float, bool]:
