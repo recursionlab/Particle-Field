@@ -100,6 +100,10 @@ class RealityCompilerConfig(BaseModel):
     random_seed: int = Field(default=42)  # Seed for RNG
     daemon_poll_ms: int = Field(default=10, ge=5, le=500)
 
+    # Autopoietic Thresholds
+    v_arc_limit: float = Field(default=0.9156, description="Torsion limit for 32D manifold")
+    satiety_threshold: float = Field(default=0.1, description="Trigger for digestive_cycle")
+
     @property
     def alpha(self) -> float:
         return self.alpha_val

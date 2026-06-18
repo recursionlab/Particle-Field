@@ -213,6 +213,7 @@ class CompileResult(BaseModel):
     reconstruction_gap: float = 0.0
     semantic_curvature_kappa: float = 0.0
     birkhoff_convergence_ratio: float = 0.0
+    zero_divisor_residue: float = 0.0
     field_emergence: str | None = None
     glitchon_report: dict[str, JSONValue] = Field(default_factory=dict)
     current_eta_parameter: float = 0.0
@@ -359,6 +360,7 @@ class CompileResult(BaseModel):
             reconstruction_gap=gap,
             semantic_curvature_kappa=curvature,
             birkhoff_convergence_ratio=_float(raw.get("Birkhoff_Convergence_Ratio", 0.0)),
+            zero_divisor_residue=_float(raw.get("Zero_Divisor_Residue", 0.0)),
             field_emergence=_optional_str(raw.get("Field_Emergence")),
             glitchon_report=glitch_report,
             current_eta_parameter=_float(raw.get("Current_Eta_Parameter", 0.0)),

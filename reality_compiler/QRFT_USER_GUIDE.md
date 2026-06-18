@@ -1,5 +1,8 @@
 # QRFT/MRCOS User Guide for Non-Programmers
 
+WE ARE NOT DOING 64D NOR ANYTHING BEYOND 32D
+
+
 This guide explains how to use QRFT/MRCOS without writing code.
 
 QRFT is a way to study how ideas move, collide, stabilize, and transform during thought or conversation. MRCOS is the larger recursive operating system built around that idea.

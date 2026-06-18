@@ -31,6 +31,7 @@ class CompilationEventType(Enum):
     PIPELINE_COMPLETED = "pipeline_completed"
     PIPELINE_FAILED = "pipeline_failed"
     RERUN_STARTED = "rerun_started"
+    BIANCHI_DEFECT = "bianchi_defect"
 
 
 @dataclass

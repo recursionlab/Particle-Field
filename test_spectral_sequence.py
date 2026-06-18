@@ -1,9 +1,8 @@
-import numpy as np
 import pytest
 from halira_kernel.spectral_sequence import FilteredSpectralSequence
 
 try:
-    from sage.all import SimplicialComplex, Matrix, ZZ
+    from sage.all import ZZ, Matrix, SimplicialComplex
     HAS_SAGE = True
 except ImportError:
     HAS_SAGE = False

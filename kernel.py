@@ -1,15 +1,18 @@
 import numpy as np
 
 try:
-    from sage.all import SimplicialComplex, Matrix, ZZ
+    from sage.all import ZZ, Matrix, SimplicialComplex
     HAS_SAGE = True
 except ImportError:
     HAS_SAGE = False
 
-from halira_kernel.persistence import compute_barcodes
 from halira_kernel.cocycle_generators import CohomologyGeneratorExtractor
-from halira_kernel.torsion_transport import tau_from_barcode, loop_torsion, smith_normal_form_torsion
+from halira_kernel.persistence import compute_barcodes
 from halira_kernel.spectral_sequence import FilteredSpectralSequence
+from halira_kernel.torsion_transport import (
+    tau_from_barcode,
+)
+
 
 class HALIRAKernel:
     def __init__(self, point_cloud, max_edge_length=0.25, max_dim=1, prime=2, alpha=1.0, kappa=1.0):
@@ -50,7 +53,7 @@ class HALIRAKernel:
         """
         if self.barcodes is None or self.generators is None:
             raise ValueError("Barcodes and generators must be computed first.")
-        
+
         # Extract H1 barcodes and corresponding loops
         h1_barcodes = self.barcodes['dgms'][1] # H1 barcodes
         h1_loops = [gen['loop'] for gen in self.generators if gen['loop']] # Loops from generators
@@ -82,7 +85,7 @@ class HALIRAKernel:
         K0 = SimplicialComplex([[]]) # Empty complex
         K1 = SimplicialComplex([[0], [1]]) # Two points
         K2 = SimplicialComplex([[0,1], [1,2], [2,0]]) # A triangle
-        
+
         self.filtration = [K0, K1, K2] # Example filtration
         return self.filtration
 
@@ -92,10 +95,10 @@ class HALIRAKernel:
         """
         if self.filtration is None:
             raise ValueError("Filtration must be built first.")
-        
+
         self.spectral_sequence = FilteredSpectralSequence(self.filtration)
         self.spectral_sequence.compute_E0_page()
         self.spectral_sequence.compute_E1_page()
         self.spectral_sequence.detect_convergence() # Run until convergence
-        
+
         return self.spectral_sequence.pages

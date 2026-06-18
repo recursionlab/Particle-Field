@@ -75,7 +75,7 @@ The `trilinear_functional` is derived as a **Chern–Simons 3-form contraction**
 Let $\omega_K$ be a higher connection on the K-geometry. The functional $\mathcal{S}_{collapse}$ is the integral of the Chern-Simons form:
 $$CS_K(\omega_K) = \text{Tr}(\omega_K \wedge d\omega_K + \frac{2}{3} \omega_K \wedge \omega_K \wedge \omega_K)$$
 
-In the **32D Sedenion Basis**, the functional contracts the **Associator Tensor** ($f_{DABC}$) with the generator tensors of the phase space:
+In the **32D Trigintaduonion Basis**, the functional contracts the **Associator Tensor** ($f_{DABC}$), optionally verified via **Wolfram Symbolic Integration**, with the generator tensors:
 $$\mathcal{O}(\Delta_\Psi) = \int_{\mathcal{M}_\omega} CS_K(\omega_K)$$
 
 ### Geometric Interpretation

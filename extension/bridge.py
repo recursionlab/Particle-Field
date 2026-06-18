@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from reality_compiler.compiler import RealityCompiler
 from reality_compiler.schemas import CompileRequest, CompileResult
 from reality_compiler.serialization import dumps_json, loads_json
-from reality_compiler.state import SQLiteStateStore
+from reality_compiler.state import AsyncStateStore
 
 
 def load_json_from_text(text: str) -> dict[str, Any]:
@@ -59,11 +59,13 @@ async def compile_payload(payload: dict[str, Any], state_path: str | None) -> di
 
 
 def reset_state(state_path: str | None) -> dict[str, Any]:
-    store = SQLiteStateStore(state_path or "reality_state.db")
-    try:
-        store.reset()
-    finally:
-        store.close()
+    async def _reset() -> None:
+        store = AsyncStateStore(state_path or "reality_state.db")
+        await store.initialize()
+        await store.reset()
+        await store.aclose()
+
+    asyncio.run(_reset())
     return {"summary": "RealityCompiler state reset."}
 
 

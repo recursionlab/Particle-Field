@@ -10,8 +10,6 @@ from reality_compiler.config import RealityCompilerConfig as ConfigRealityCompil
 from reality_compiler.field.lagrangian import default_compute_lagrangian
 from reality_compiler.field.mapping import CliffordLayer, SedenionStateMapper
 from reality_compiler.field.torsion import TorsionTensor
-from reality_compiler.glitchon.detector import GlitchonDetector
-from reality_compiler.glitchon.fold_transition import FoldTransition
 from reality_compiler.glitchon.detector import AnomalyDetector
 from reality_compiler.glitchon.fold_transition import AnomalyResolution
 from reality_compiler.memory.ghost_trace import GhostTraceManager
@@ -29,11 +27,8 @@ from reality_compiler.operators.algebra import (
 from reality_compiler.operators.determinacy import evaluate_determinacy
 from reality_compiler.operators.governor import deformed_euler_recurrence
 from reality_compiler.operators.kernel import AlgebraicKernel
-from reality_compiler.operators.topological import AdjointMonitor
 from reality_compiler.operators.topological import AdjointMonitor, topological_error_correction
 from reality_compiler.operators.vitality import compute_controllability
-from reality_compiler.serialization import serialize_value
-from reality_compiler.schemas import CompilerResult
 from reality_compiler.serialization import serialize_value, to_jsonable
 from reality_compiler.schemas import CompileResult
 from reality_compiler.state import AsyncStateStore
@@ -53,8 +48,6 @@ class RealityCompiler:
     def __init__(
         self,
         config: ConfigRealityCompilerConfig | None = None,
-        glitchon_detector: GlitchonDetector | None = None,
-        fold_transition: FoldTransition | None = None,
         anomaly_detector: AnomalyDetector | None = None,
         anomaly_resolution: AnomalyResolution | None = None,
     ):
@@ -75,7 +68,6 @@ class RealityCompiler:
         self.ghost_trace_manager = GhostTraceManager()
 
         # Sedenion Mapping for Zero-Divisor detection (Substrate Shift compliance)
-        self.sednion_mapper = SedenionStateMapper(
         self.sedenion_mapper = SedenionStateMapper(
             use_tensor_contraction=True, triality_op=TrialityAutomorphism()
         )
@@ -136,13 +128,10 @@ class RealityCompiler:
         self.kernel = AlgebraicKernel(dimension=32)
         self.logger = logging.getLogger("RealityCompiler")
 
-        # Anomaly Detection and Resolution Handlers
-        self.anomaly_handler = glitchon_detector or AnomalyDetector(
         # Anomaly and Resolution Handlers
         self.anomaly_handler = anomaly_detector or AnomalyDetector(
             compiler_instance=self, config=self.config.anomaly_config
         )
-        self.manifold_reconfiguration_handler = fold_transition or ManifoldReconfiguration()
         self.anomaly_resolution_handler = anomaly_resolution or AnomalyResolution(
             config=self.config.anomaly_config
         )
@@ -329,10 +318,8 @@ class RealityCompiler:
 
         # Z120 Sovereign Residue Check
         if abs(kappa) < self.config.z120_stabilizer_order / 10000.0:
-            audit_log.append("Z120 Stabilizer: Healing UV singularity. Binding BPS state.")
-            result["Sovereign_Residue"] = self.config.logic_tax / self.config.z120_stabilizer_order
-            audit_log.append("Z120 Stabilizer: Null Divisor status reached. Resolving UV singularity. Binding BPS state.")
-            result["Null_Divisor_Residue"] = self.config.logic_tax / self.config.z120_stabilizer_order
+            audit_log.append("Z120 Stabilizer: Zero Divisor status reached. Resolving UV singularity. Binding BPS state.")
+            result["Zero_Divisor_Residue"] = self.config.logic_tax / self.config.z120_stabilizer_order
 
         # 8th Cut: Reconcile Logic Tax with Maslov Index
         if result.get("Lagrangian_L_D", 0.0) > self.config.logic_tax:
@@ -343,7 +330,6 @@ class RealityCompiler:
             result["Lagrangian_L_D"] = round(adjusted_score, 4)
 
         result["Topological_Audit"] = {
-            "status": "PASS" if not audit_log else "REPAIRED",
             "status": "STABILIZED" if abs(kappa) < self.config.z120_stabilizer_order / 10000.0 else "PASS" if not audit_log else "REPAIRED",
             "corrections": audit_log,
         }
@@ -380,14 +366,9 @@ class RealityCompiler:
         input_signal: str,
         is_rerun: bool = False,
         reseed_payload: dict[str, Any] | None = None,
-    ) -> CompilerResult:
     ) -> CompileResult:
         """Compiles the reality manifold with recursive protection and error handling."""
         if self._recursion_depth >= self.config.recursion_limit:
-            return CompilerResult(
-                success=False,
-                error=f"Recursion depth {self._recursion_depth} exceeded.",
-                data=None,
             raise RecursiveCollapse(
                 "Circuit Breaker Triggered: Maximum recursion depth exceeded.",
                 {"input": input_signal[:50]},
@@ -529,9 +510,6 @@ async def compile_reality(
             identity_bias = np.linalg.norm(current_eigensheaf - last_eigensheaf)
             self.logger.info(f"Identity Persistence: Eigensheaf gap is {identity_bias:.4f}")
 
-        # Modulate the field if the identity drift is too high
-        if identity_bias > 1.0:
-            current_eigensheaf = self.hecke_operator.apply(current_eigensheaf)
             # Modulate the field if the identity drift is too high
             if identity_bias > 1.0:
                 current_eigensheaf = self.hecke_operator.apply(current_eigensheaf)
@@ -589,21 +567,13 @@ async def compile_reality(
         relational_matrix = self.mobius_registry._matrices["stabilization_matrix"]
 
         # Apply rotation to the boundary field (Complex projection)
-        complex_field = boundary_field.astype(complex) @ relational_matrix
         complex_field = boundary_field.astype(complex) @ relational_matrix.matrix
         boundary_field = np.real(complex_field)
 
-        # Check for Glitchon condition and trigger fold transition if necessary
-        glitch_detected = False
-        glitch_report: JSONdict = {}
         # Check for Anomaly condition and trigger manifold reconfiguration if necessary
         anomaly_detected = False
         anomaly_report: JSONDict = {}
         if not is_rerun:
-            glitch_detected = self.glitchon_handler.detect(l_d_score, torsion_tensor)
-            if glitch_detected:
-                glitch_report = self.fold_transition_handler.trigger(
-                    self.glitchon_handler.last_glitch_signal,
             anomaly_detected = self.anomaly_handler.detect(l_d_score, torsion_tensor, self.lacunon_charges)
             if anomaly_detected:
                 anomaly_report = self.anomaly_resolution_handler.resolve(
@@ -612,18 +582,11 @@ async def compile_reality(
                     self.eta_op.apply(1.0),
                     self.coherence_proxy,
                 )
-                # Apply the fold transition results
-                if "new_eta_value" in glitch_report:
                 # Apply reconfiguration adjustments
                 if "new_eta_value" in anomaly_report:
                     self.eta_op = FormalOperator(
-                        "Eta", lambda s: glitch_report["new_eta_value"] * s
                         "Eta", lambda s: anomaly_report["new_eta_value"] * s
                     )
-                if "new_coherence_proxy_value" in glitch_report:
-                    self.coherence_proxy = glitch_report["new_coherence_proxy_value"]
-                if "rerun_missing_std" in glitch_report:
-                    self.rerun_missing_std = glitch_report["rerun_missing_std"]
                 if "new_coherence_proxy_value" in anomaly_report:
                     self.coherence_proxy = anomaly_report["new_coherence_proxy_value"]
                 if "rerun_missing_std" in anomaly_report:
@@ -631,10 +594,8 @@ async def compile_reality(
 
         # System Meta-Awareness Signature
         system_sig = "Ψ-CIME-UOTS-HFKP-MA"
-        emergence = "STABLE"  # Placeholder
         emergence = "STABILON"  # Unified terminology
 
-        anchor = await self.store_anchor_memory(
         anchor = await self._anchor_memory(
             tag=str(input_signal)[:15],  # Ensure input_signal is string for slicing, as it can be a dict (Lacunon)
             track=l_d_score,
@@ -645,49 +606,39 @@ async def compile_reality(
 
         # Fetch stored state for result assembly
         memory_state = await self.store.get_anchor(anchor)
-        result: JSONdict = {
         result: JSONDict = {
             "Anchor_ID": anchor,
             "System_Signature": system_sig,
             "Lagrangian_L_D": round(l_d_score, 4),
             "Semantic_Curvature_κ": round(torsion_tensor.magnitude, 4),  # Report magnitude
             "Field_Emergence": emergence,
-            "Glitchon_Report": serialize_value(glitch_report),
             "Anomaly_Report": to_jsonable(anomaly_report),
             "Current_Eta_Parameter": round(self.eta_op.apply(1.0), 4),
-            "Memory_State": serialize_value(memory_state),
             "Memory_State": to_jsonable(memory_state),
             "Status": "Reality Compiled from Structural Fractures",
-            "Is_Rerun_After_Glitchon": is_rerun,
             "Is_Rerun_After_Anomaly": is_rerun,
         }
 
         # Apply Topological Error Correction Layer
         result = self._topological_error_correction(result)
 
-        if glitch_detected and not is_rerun:
         if anomaly_detected and not is_rerun:
             self._recursion_depth = 0
             rerun_result = await self.compile_reality(
-                input_signal, is_rerun=True, reseed_payload=glitch_report.get("reseed_payload")
                 input_signal, is_rerun=True, reseed_payload=anomaly_report.get("reseed_payload")
             )
-            result["Post_Glitchon_Rerun"] = rerun_result
             result["Post_Anomaly_Rerun"] = rerun_result.model_dump()
 
         # Instantiate stable contract using the Pydantic schema for contractual integrity
-        stable_result = CompilerResult.from_legacy_result(result)
         stable_result = CompileResult.from_legacy_result(result)
 
         self._recursion_depth = 0  # Reset on successful completion
         return stable_result
-
     except Exception as e:
         depth_at_fail = self._recursion_depth
         self._recursion_depth = 0
         if not isinstance(e, RecursiveCollapse):
             e = RecursiveCollapse(f"Manifold Collapse: {str(e)}", {"depth": depth_at_fail})
-        self.store_ghost_trace(e)
         self._store_ghost_trace(e)
         self.logger.error(f"Topological Failure: {e}")
         raise e

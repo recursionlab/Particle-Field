@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
-import sqlite3
+import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any, cast
@@ -41,7 +41,10 @@ class AsyncStateStore:
     """
     SQLite-backed persistence for the ARC Memory Lattice.
     Anchors at ψ-toroidal frequency ω_osc=1/(2π·42).
+    Unified async-first state store replacing SQLiteStateStore.
     """
+
+    SCHEMA_VERSION = 1
 
     def __init__(self, db_path: str):
         # Ensure all state files are anchored in the data/ directory
@@ -99,6 +102,18 @@ class AsyncStateStore:
                 await db.execute("ALTER TABLE anchors ADD COLUMN eigensheaf TEXT")
             except Exception:
                 pass
+
+            # Ghost traces table for RecursiveCollapse residues
+            await db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS ghost_traces (
+                    id TEXT PRIMARY KEY,
+                    payload_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+
             # Persist complete compilation runs for historical auditing
             await db.execute(
                 """
@@ -110,6 +125,37 @@ class AsyncStateStore:
                 )
                 """
             )
+
+            # Metrics table for scalar measurements with evidence
+            await db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS metrics (
+                    id TEXT PRIMARY KEY,
+                    run_id TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    value REAL NOT NULL,
+                    evidence_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+
+            # Events table for pipeline traceability
+            await db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS events (
+                    id TEXT PRIMARY KEY,
+                    pipeline_run_id TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    stage_name TEXT,
+                    input_signal TEXT,
+                    payload_json TEXT NOT NULL,
+                    metadata_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+
             # Local Vector Table (Replacement for pgvector)
             await db.execute(
                 """
@@ -119,8 +165,37 @@ class AsyncStateStore:
                 )
                 """
             )
+
+            # Schema version tracking
+            await db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS schema_meta (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                )
+                """
+            )
+            await self._ensure_schema_meta(db)
             await db.commit()
         await self.torsion_registry.initialize()
+
+    async def _ensure_schema_meta(self, db: aiosqlite.Connection) -> None:
+        cursor = await db.execute(
+            "SELECT value FROM schema_meta WHERE key = 'schema_version'"
+        )
+        row = await cursor.fetchone()
+        if row is None:
+            await db.execute(
+                "INSERT INTO schema_meta(key, value) VALUES ('schema_version', ?)",
+                (str(self.SCHEMA_VERSION),),
+            )
+            return
+        stored_version = int(row[0])
+        if stored_version != self.SCHEMA_VERSION:
+            raise RuntimeError(
+                f"Unsupported RealityCompiler state schema version {stored_version}; expected {self.SCHEMA_VERSION}. "
+                "Back up the database, then reset or migrate state."
+            )
 
     async def save_anchor(self, anchor_id: str, data: dict[str, Any]) -> None:
         async with self.connection() as db:
@@ -143,22 +218,6 @@ class AsyncStateStore:
                         json_payload,
                         dumps_json(torsion) if torsion is not None else None,
                         dumps_json(eigensheaf) if eigensheaf is not None else None,
-                    ),
-                )
-            await db.commit()
-
-    async def save_event(self, event: dict[str, Any]) -> None:
-        async with self.connection() as db:
-            async with db.cursor() as cursor:
-                await cursor.execute(
-                    "INSERT INTO events (pipeline_run_id, event_type, stage_name, input_signal, payload_json, metadata_json) VALUES (?, ?, ?, ?, ?, ?)",
-                    (
-                        event.get("pipeline_run_id"),
-                        event.get("event_type"),
-                        event.get("stage_name"),
-                        event.get("input_signal"),
-                        dumps_json(event.get("payload", {})),
-                        dumps_json(event.get("metadata", {})),
                     ),
                 )
             await db.commit()
@@ -218,11 +277,159 @@ class AsyncStateStore:
     async def prune_anchors(self, threshold: float) -> None:
         """Stigmergic Pheromone Decay: Evaporate weights and prune below resonance threshold."""
         async with self.connection() as db:  # type: aiosqlite.Connection
-            # Insights that aren't reinforced 'evaporate' from the state.
-            await db.execute("UPDATE anchors SET track = track * 0.95")
-            await db.execute("DELETE FROM anchors WHERE track < ?", (threshold,))
+            # Apply exponential decay to all anchor tracks
+            await db.execute(
+                "UPDATE anchors SET track = track * EXP(-0.05)"
+            )
+            # Prune based on salience threshold
+            await db.execute(
+                "DELETE FROM anchors WHERE track < ?", (threshold,)
+            )
             await db.commit()
             logger.info("Stigmergic Pheromone Decay applied. Pruned anchors below %s.", threshold)
+
+    async def get_run(self, run_id: str) -> dict[str, Any] | None:
+        """Retrieves a complete compilation run by ID."""
+        async with self.connection() as db:
+            cursor = await db.execute("SELECT * FROM runs WHERE id = ?", (run_id,))
+            row = await cursor.fetchone()
+            if row is None:
+                return None
+            return {
+                "id": row[0],
+                "request": loads_json(row[1]),
+                "result": loads_json(row[2]),
+                "created_at": row[3],
+            }
+
+    async def save_metric(self, run_id: str, name: str, value: float, evidence: dict[str, Any]) -> None:
+        """Persists a scalar metric with evidence for a run."""
+        metric_id = f"{run_id}:{name}"
+        async with self.connection() as db:
+            await db.execute(
+                """
+                INSERT OR REPLACE INTO metrics(id, run_id, name, value, evidence_json)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (metric_id, run_id, name, value, dumps_json(evidence)),
+            )
+            await db.commit()
+
+    async def list_metrics(self, run_id: str) -> list[dict[str, Any]]:
+        """Lists all metrics for a given run."""
+        async with self.connection() as db:
+            cursor = await db.execute(
+                "SELECT * FROM metrics WHERE run_id = ? ORDER BY created_at", (run_id,)
+            )
+            rows = await cursor.fetchall()
+            return [
+                {
+                    "id": row[0],
+                    "run_id": row[1],
+                    "name": row[2],
+                    "value": row[3],
+                    "evidence": loads_json(row[4]),
+                    "created_at": row[5],
+                }
+                for row in rows
+            ]
+
+    async def save_event(self, event: dict[str, Any]) -> None:
+        """Persists a pipeline event for traceability."""
+        event_id = event.get("event_id") or f"evt-{event.get('pipeline_run_id', 'unknown')}-{uuid.uuid4().hex[:8]}"
+        async with self.connection() as db:
+            await db.execute(
+                """
+                INSERT OR REPLACE INTO events(id, pipeline_run_id, event_type, stage_name, input_signal, payload_json, metadata_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    event_id,
+                    str(event.get("pipeline_run_id", "")),
+                    str(event.get("event_type", "unknown")),
+                    event.get("stage_name"),
+                    event.get("input_signal"),
+                    dumps_json(event.get("payload", {})),
+                    dumps_json(event.get("metadata", {})),
+                ),
+            )
+            await db.commit()
+
+    async def list_events(
+        self, pipeline_run_id: str | None = None, limit: int = 1000
+    ) -> list[dict[str, Any]]:
+        """Lists pipeline events, optionally filtered by run."""
+        async with self.connection() as db:
+            if pipeline_run_id:
+                cursor = await db.execute(
+                    "SELECT * FROM events WHERE pipeline_run_id = ? ORDER BY created_at LIMIT ?",
+                    (pipeline_run_id, limit),
+                )
+            else:
+                cursor = await db.execute(
+                    "SELECT * FROM events ORDER BY created_at LIMIT ?", (limit,)
+                )
+            rows = await cursor.fetchall()
+            return [
+                {
+                    "id": row[0],
+                    "event_id": row[0],
+                    "pipeline_run_id": row[1],
+                    "event_type": row[2],
+                    "stage_name": row[3],
+                    "input_signal": row[4],
+                    "payload": loads_json(row[5]),
+                    "metadata": loads_json(row[6]),
+                    "created_at": row[7],
+                }
+                for row in rows
+            ]
+
+    async def save_ghost(self, trace_id: str, payload: dict[str, Any]) -> None:
+        """Persists a ghost trace residue."""
+        async with self.connection() as db:
+            await db.execute(
+                "INSERT OR REPLACE INTO ghost_traces(id, payload_json) VALUES (?, ?)",
+                (trace_id, dumps_json(payload)),
+            )
+            await db.commit()
+
+    async def get_ghost(self, trace_id: str) -> dict[str, Any] | None:
+        """Retrieves a ghost trace by ID."""
+        async with self.connection() as db:
+            cursor = await db.execute("SELECT payload_json FROM ghost_traces WHERE id = ?", (trace_id,))
+            row = await cursor.fetchone()
+            if row:
+                return loads_json(row[0])
+            return None
+
+    async def list_ghosts(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Lists recent ghost traces."""
+        async with self.connection() as db:
+            cursor = await db.execute(
+                "SELECT payload_json FROM ghost_traces ORDER BY created_at DESC LIMIT ?", (limit,)
+            )
+            rows = await cursor.fetchall()
+            return [loads_json(row[0]) for row in rows]
+
+    async def reset(self) -> None:
+        """Resets all state tables (for testing)."""
+        async with self.connection() as db:
+            for table in ("metrics", "events", "runs", "ghost_traces", "anchors"):
+                await db.execute(f"DELETE FROM {table}")
+            await db.execute(
+                "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', ?)",
+                (str(self.SCHEMA_VERSION),),
+            )
+            await db.commit()
+
+    async def aclose(self) -> None:
+        """Async close - no-op for connection-pool-less design, kept for API parity."""
+        pass
+
+    def close(self) -> None:
+        """Sync close - no-op, kept for API parity with SQLiteStateStore."""
+        pass
 
 
 class TorsionRegistry:
@@ -331,261 +538,5 @@ class TorsionRegistry:
             return 0
 
 
-SCHEMA_VERSION = 1
-
-
-class SQLiteStateStore:
-    """Small SQLite adapter for anchors, ghost traces, runs, and metrics."""
-
-    def __init__(self, db_path: str | Path = "reality_state.db") -> None:
-        path = Path(db_path)
-        if not path.is_absolute() and not str(path).startswith("data/"):
-            path = Path("data") / path
-        self.db_path = path
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(str(self.db_path))
-        self.conn.row_factory = sqlite3.Row
-        self._initialize_schema()
-
-    def initialize(self) -> None:
-        """Parity method for AsyncStateStore initialization."""
-        pass
-
-    def connection(self) -> sqlite3.Connection:
-        return self.conn
-
-    def _initialize_schema(self) -> None:
-        self.conn.executescript(
-            """
-            PRAGMA journal_mode=WAL;
-            CREATE TABLE IF NOT EXISTS anchors (
-                id TEXT PRIMARY KEY,
-                payload_json TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-
-            CREATE TABLE IF NOT EXISTS ghost_traces (
-                id TEXT PRIMARY KEY,
-                payload_json TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-
-            CREATE TABLE IF NOT EXISTS runs (
-                id TEXT PRIMARY KEY,
-                request_json TEXT NOT NULL,
-                result_json TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-
-            CREATE TABLE IF NOT EXISTS metrics (
-                id TEXT PRIMARY KEY,
-                run_id TEXT NOT NULL,
-                name TEXT NOT NULL,
-                value REAL NOT NULL,
-                evidence_json TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-
-            CREATE TABLE IF NOT EXISTS events (
-                id TEXT PRIMARY KEY,
-                pipeline_run_id TEXT NOT NULL,
-                event_type TEXT NOT NULL,
-                stage_name TEXT,
-                input_signal TEXT,
-                payload_json TEXT NOT NULL,
-                metadata_json TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-
-            CREATE TABLE IF NOT EXISTS schema_meta (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            );
-            """
-        )
-        self._ensure_schema_meta()
-        self.conn.commit()
-
-    def _ensure_schema_meta(self) -> None:
-        row = self.conn.execute(
-            "SELECT value FROM schema_meta WHERE key = 'schema_version'"
-        ).fetchone()
-        if row is None:
-            self.conn.execute(
-                "INSERT INTO schema_meta(key, value) VALUES ('schema_version', ?)",
-                (str(SCHEMA_VERSION),),
-            )
-            return
-        assert row is not None, "Schema version must exist or be created."
-        stored_version = int(row["value"])
-        if stored_version != SCHEMA_VERSION:
-            raise RuntimeError(
-                f"Unsupported RealityCompiler state schema version {stored_version}; expected {SCHEMA_VERSION}. "
-                "Back up the database, then reset or migrate state."
-            )
-
-    def save_anchor(self, anchor_id: str, payload: dict[str, Any]) -> None:
-        self._upsert("anchors", anchor_id, payload)
-
-    def prune_anchors(self, max_anchors: int, decay_factor: float = 0.1) -> int:
-        """Prunes low-priority anchors from the store to manage entropy bloat."""
-        row = self.conn.execute("SELECT COUNT(*) FROM anchors").fetchone()
-        count = row[0] if row else 0
-        if count > max_anchors:
-            prune_count = int(count * decay_factor)
-            self.conn.execute(
-                "DELETE FROM anchors WHERE id IN (SELECT id FROM anchors ORDER BY created_at ASC LIMIT ?)",
-                (prune_count,),
-            )
-            self.conn.commit()
-            return prune_count
-        return 0
-
-    def get_anchor(self, anchor_id: str) -> dict[str, Any] | None:
-        return self._get("anchors", anchor_id)
-
-    def list_anchors(self, limit: int = 100) -> list[dict[str, Any]]:
-        return self._list("anchors", limit)
-
-    def save_ghost(self, trace_id: str, payload: dict[str, Any]) -> None:
-        self._upsert("ghost_traces", trace_id, payload)
-
-    def get_ghost(self, trace_id: str) -> dict[str, Any] | None:
-        return self._get("ghost_traces", trace_id)
-
-    def list_ghosts(self, limit: int = 100) -> list[dict[str, Any]]:
-        return self._list("ghost_traces", limit)
-
-    def save_run(self, run_id: str, request: dict[str, Any], result: dict[str, Any]) -> None:
-        """Persists a complete compilation run with request/result context."""
-        self.conn.execute(
-            "INSERT OR REPLACE INTO runs(id, request_json, result_json) VALUES (?, ?, ?)",
-            (
-                run_id,
-                dumps_json(request),
-                dumps_json(result),
-            ),
-        )
-        self.conn.commit()
-
-    def get_run(self, run_id: str) -> dict[str, Any] | None:
-        row = self.conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
-        if row is None:
-            return None
-        return {
-            "id": row["id"],
-            "request": loads_json(row["request_json"]),
-            "result": loads_json(row["result_json"]),
-            "created_at": row["created_at"],
-        }
-
-    def save_event(self, event: dict[str, Any]) -> None:
-        event_id = str(
-            event.get("event_id")
-            or f"evt-{event.get('pipeline_run_id', 'unknown')}-{len(self.list_events(event.get('pipeline_run_id')))}"
-        )
-        self.conn.execute(
-            """
-            INSERT OR REPLACE INTO events(id, pipeline_run_id, event_type, stage_name, input_signal, payload_json, metadata_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                event_id,
-                str(event.get("pipeline_run_id", "")),
-                str(event.get("event_type", "unknown")),
-                event.get("stage_name"),
-                event.get("input_signal"),
-                dumps_json(event.get("payload", {})),
-                dumps_json(event.get("metadata", {})),
-            ),
-        )
-        self.conn.commit()
-
-    def list_events(
-        self, pipeline_run_id: str | None = None, limit: int = 1000
-    ) -> list[dict[str, Any]]:
-        if pipeline_run_id:
-            rows = self.conn.execute(
-                "SELECT * FROM events WHERE pipeline_run_id = ? ORDER BY created_at LIMIT ?",
-                (pipeline_run_id, limit),
-            ).fetchall()
-        else:
-            rows = self.conn.execute(
-                "SELECT * FROM events ORDER BY created_at LIMIT ?", (limit,)
-            ).fetchall()
-        return [
-            {
-                "id": row["id"],
-                "event_id": row["id"],
-                "pipeline_run_id": row["pipeline_run_id"],
-                "event_type": row["event_type"],
-                "stage_name": row["stage_name"],
-                "input_signal": row["input_signal"],
-                "payload": loads_json(row["payload_json"]),
-                "metadata": loads_json(row["metadata_json"]),
-                "created_at": row["created_at"],
-            }
-            for row in rows
-        ]
-
-    def save_metric(self, run_id: str, name: str, value: float, evidence: dict[str, Any]) -> None:
-        metric_id = f"{run_id}:{name}"
-        self.conn.execute(
-            """
-            INSERT OR REPLACE INTO metrics(id, run_id, name, value, evidence_json)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (metric_id, run_id, name, value, dumps_json(evidence)),
-        )
-        self.conn.commit()
-
-    def list_metrics(self, run_id: str) -> list[dict[str, Any]]:
-        rows = self.conn.execute(
-            "SELECT * FROM metrics WHERE run_id = ? ORDER BY created_at",
-            (run_id,),
-        ).fetchall()
-        return [
-            {
-                "id": row["id"],
-                "run_id": row["run_id"],
-                "name": row["name"],
-                "value": row["value"],
-                "evidence": loads_json(row["evidence_json"]),
-                "created_at": row["created_at"],
-            }
-            for row in rows
-        ]
-
-    def reset(self) -> None:
-        for table in ("metrics", "events", "runs", "ghost_traces", "anchors"):
-            self.conn.execute(f"DELETE FROM {table}")
-        self.conn.execute(
-            "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', ?)",
-            (str(SCHEMA_VERSION),),
-        )
-        self.conn.commit()
-
-    def close(self) -> None:
-        self.conn.close()
-
-    def _upsert(self, table: str, key: str, payload: dict[str, Any]) -> None:
-        self.conn.execute(
-            f"INSERT OR REPLACE INTO {table}(id, payload_json) VALUES (?, ?)",
-            (key, dumps_json(payload)),
-        )
-        self.conn.commit()
-
-    def _get(self, table: str, key: str) -> dict[str, Any] | None:
-        row = self.conn.execute(
-            f"SELECT * FROM {table} WHERE id = ?",
-            (key,),
-        ).fetchone()
-        if row is None:
-            return None
-        return cast(dict[str, Any], loads_json(row["payload_json"]))
-
-    def _list(self, table: str, limit: int) -> list[dict[str, Any]]:
-        rows = self.conn.execute(
-            f"SELECT * FROM {table} ORDER BY created_at DESC LIMIT ?", (limit,)
-        ).fetchall()
-        return [loads_json(row["payload_json"]) for row in rows]
+# Backward compatibility alias - DEPRECATED: Use AsyncStateStore directly
+SQLiteStateStore = AsyncStateStore

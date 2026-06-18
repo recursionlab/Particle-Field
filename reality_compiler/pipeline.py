@@ -28,13 +28,13 @@ from reality_compiler.events import (
 )
 from reality_compiler.field.lagrangian import compute_lagrangian as default_compute_lagrangian
 from reality_compiler.field.mapping import CliffordLayer, SedenionStateMapper
+from reality_compiler.operator_meta import OperatorMeta
 from reality_compiler.field.projector import holographic_reduction, project_to_bulk
 from reality_compiler.field.torsion import TorsionTensor
 from reality_compiler.glitchon.detector import GlitchonDetector
 from reality_compiler.glitchon.fold_transition import FoldTransition
 from reality_compiler.memory.ghost_trace import GhostTraceManager
 from reality_compiler.memory.lattice import MemoryLattice  # Keep for transient caching
-from reality_compiler.operator_meta import OperatorMeta
 from reality_compiler.operators.adjoint import AdjointMonitor, SpectralGapMonitor
 from reality_compiler.operators.algebra import FormalOperator, MöbiusRegistry, RadonTransform
 from reality_compiler.operators.determinacy import evaluate_determinacy
@@ -400,6 +400,49 @@ class DeRhamCohomologyStage(PipelineStage):
                 )
                 # Inject Lacunon charge to represent the 'Missing' information in the void
                 ctx.lacunon_charges.append(report["hole_density"])
+        return ctx
+
+
+class SimplicialFillingStage(PipelineStage):
+    """
+    Stage 9d: Simplicial Filling.
+    Automatically resolves De Rham cohomology holes by injecting coherent simplicial context.
+    """
+
+    required_operators: list[str] = ["MemoryLattice"]
+
+    async def execute(self, ctx: PipelineContext) -> PipelineContext:
+        de_rham_report = ctx.result.get("De_Rham_Audit")
+
+        if de_rham_report and de_rham_report.get("status") == "HOLE_DETECTED":
+            hole_density = de_rham_report.get("hole_density", 0.0)
+            logger.warning(
+                f"SimplicialFilling: De Rham hole detected (density={hole_density:.4f}). Initiating filling protocol."
+            )
+
+            # Attempt to fill the hole by blending with a coherent historical context
+            anchors = await ctx.store.list_anchors(limit=5)
+            historical_fields = [
+                np.array(a.get("field", []))
+                for a in anchors
+                if "field" in a and np.array(a.get("field", [])).size > 0
+            ]
+
+            if historical_fields and ctx.boundary_field is not None:
+                # Filter for compatible shapes and average to create a coherent context
+                compatible_history = [
+                    f for f in historical_fields if f.shape == ctx.boundary_field.shape
+                ]
+                if compatible_history:
+                    coherent_context = np.mean(compatible_history, axis=0)
+                    # Blend the current field with the coherent context to "fill" the hole
+                    ctx.boundary_field = (
+                        ctx.boundary_field * (1.0 - hole_density) + coherent_context * hole_density
+                    )
+                    ctx.result["Simplicial_Filling_Status"] = "FILLED"
+                    ctx.result["Simplicial_Filling_Density"] = round(hole_density, 4)
+                    logger.info("SimplicialFilling: Hole filled by injecting historical context.")
+
         return ctx
 
 
@@ -946,7 +989,7 @@ async def stage_grothendieck_topos(ctx: PipelineContext) -> PipelineContext:
     """Stage 9: Grothendieck Topos - Functorial Context Gluing (H1 Glue Engine)."""
     anchor_list = list(ctx.memory_lattice.anchors.values())
     sections = [np.array(a.get("field", [])) for a in anchor_list][-5:]
-
+    
     if not sections:
         return ctx
 
@@ -1582,7 +1625,7 @@ async def stage_memory_anchor(ctx: PipelineContext) -> PipelineContext:
     # Apply Radon Transform to map field connections to Hecke eigensheaves
     radon = RadonTransform(dimension=4)
     eigensheaf = radon.apply(ctx.boundary_field)
-
+    
     # Calculate Torsion Residue (The 'Jacobi Scar')
     # This represents the failure of associativity during this turn
     torsion_matrix = ctx.torsion_tensor.matrix
@@ -2015,6 +2058,7 @@ DEFAULT_PIPELINE: list[PipelineStageType] = register_pipeline(
         stage_grothendieck_topos,
         DeRhamCohomologyStage(),
         GroundingStage(),
+        SimplicialFillingStage(),  # Added after DeRham detection and Grounding
         stage_omega_sync,
         SovereignGovernor(VitalityMonitor()),
         stage_sedenion_analysis,
@@ -2062,8 +2106,7 @@ def _validate_required_operators(stages: list[PipelineStageType]) -> None:
     Raises RuntimeError if any required operator is missing.
     """
     from pathlib import Path
-
-    from reality_compiler.operator_meta import OPERATOR_DICTIONARY, load_operator_dictionary
+    from reality_compiler.operator_meta import load_operator_dictionary, OPERATOR_DICTIONARY
 
     # Try to load the dictionary (may not exist yet on first run)
     dict_path = Path("operator_dictionary.yaml")

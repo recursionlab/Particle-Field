@@ -111,7 +111,8 @@ class GlitchonDetector:
             )  # Ensure input_signal is string for slicing
             logger.error(f"Prion Signal Detected: Recurrence of '{preview}...' in short window.")
             # Trigger immediate fold
-        self.ghost_history.append(input_signal)  # Append the input_signal to ghost_history
+        if input_signal is not None:
+            self.ghost_history.append(input_signal)  # Append the input_signal to ghost_history
 
         # Check for Symmetric Sink (Loss of Torsion)
         # This check is moved after l_d_score_val and torsion_tensor.magnitude are defined
@@ -323,7 +324,7 @@ class GlitchonDetector:
             return 0.0
 
         # Convert vectors to probability distributions via softmax
-        def softmax(x):
+        def softmax(x: np.ndarray) -> np.ndarray:
             e_x = np.exp(x - np.max(x))
             return e_x / (e_x.sum() + 1e-15)
 

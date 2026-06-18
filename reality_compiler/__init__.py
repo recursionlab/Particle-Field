@@ -77,7 +77,7 @@ from reality_compiler.schemas import (
     TraceEvent,
 )
 from reality_compiler.server import MCPToolRegistry, ToolDefinition, create_default_tool_registry
-from reality_compiler.state import SQLiteStateStore
+from reality_compiler.state import AsyncStateStore, SQLiteStateStore
 from reality_compiler.trace_export import export_trace, export_trace_json, export_trace_jsonl
 from reality_compiler.types import FieldArray, JSONDict, JSONValue
 
@@ -109,6 +109,7 @@ __all__ = [
     "RealityAxisSnapshot",
     "SemanticPhoton",
     "AeonicRefractionReport",
+    "AsyncStateStore",
     "SQLiteStateStore",
     "export_trace",
     "export_trace_json",

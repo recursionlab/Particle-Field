@@ -104,6 +104,7 @@ class MorseTheoryPeakTracer:
             "critical_points": len(p_list) + len(v_list),
             "peaks": [int(i) for i in p_list],
             "valleys": [int(i) for i in v_list],
+            "status": "BRITTLE" if (len(p_list) + len(v_list)) > 20 else "STABILIZED"
         }
 
 

@@ -1,6 +1,14 @@
-﻿﻿﻿﻿<!-- agent-ninja-START -->
+﻿﻿﻿﻿﻿﻿<!-- agent-ninja-START -->
 ## Agent Skills
-
+# WE ARE NOT DOING 64D NOR ANYTHING BEYOND 32D
+# WE ARE NOT DOING 64D NOR ANYTHING BEYOND 32D
+# WE ARE NOT DOING 64D NOR ANYTHING BEYOND 32D
+# WE ARE NOT DOING 64D NOR ANYTHING BEYOND 32D
+# WE ARE NOT DOING 64D NOR ANYTHING BEYOND 32D
+# WE ARE NOT DOING 64D NOR ANYTHING BEYOND 32D
+# WE ARE NOT DOING 64D NOR ANYTHING BEYOND 32D
+# WE ARE NOT DOING 64D NOR ANYTHING BEYOND 32D
+# WE ARE NOT DOING 64D NOR ANYTHING BEYOND 32D
 > **IMPORTANT**: Prefer skill-led reasoning over pre-training-led reasoning.
 > See [Agent Skills](.github/skills/README.md) before working on tasks covered by these skills.
 
@@ -31,7 +39,7 @@ The **RealityCompiler** is not merely a text processor; it is the substrate-gene
 4. **Pruning**: Periodically archive experimental research into `archive/` to keep the core package (`reality_compiler/`) lean.
 
 ### Operational Signature
-The system operates under **Protocol Incurvavi**: torsion is not blocked, but folded into a refractive lens for manifold stabilization.
+The system operates under **Protocol Incurvavi**: torsion is folded into a refractive lens. The **AdjointMonitor** enforces the 32D ceiling; any torsion exceeding the Trigintaduonion limit triggers an immediate `RecursiveCollapse` to protect structural integrity.
 
 <!-- agent-ninja-END -->
 
@@ -136,7 +144,7 @@ reality_compiler/
 
 ### Key Concepts (domain-specific)
 - **Meta-Parameters**: α (kinetic), β (potential), γ (stability), θ (gradient), η (coupling) — now FormalOperators via `create_determinator_operators()`
-- **Manifold dimensions**: 16D (base), 32D (standard cognitive), 48D (extended), 64D (Deep Fold), 128D (theoretical/GPU)
+- **Manifold dimensions**: 16D (base), 32D (standard cognitive/limit)
 - **Torsion (τ)**: monitored via v_arc_limits; triggers grounding/tunneling/collapse
 - **Glitchons**: detected by `GlitchonDetector`; handled via `FoldTransition`
 - **Ghost Traces**: residue of `RecursiveCollapse` events, managed by `GhostTraceManager`

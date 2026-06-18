@@ -5,9 +5,9 @@ Tests for AnomalyDetector - critical path coverage for recursive compilation saf
 import numpy as np
 import pytest
 
-from reality_compiler.config import AnomalyConfig as GlitchonConfig
+from reality_compiler.config import GlitchonConfig
 from reality_compiler.field.torsion import TorsionTensor
-from reality_compiler.glitchon.detector import AnomalyDetector as GlitchonDetector
+from reality_compiler.glitchon.detector import GlitchonDetector
 
 
 class TestAnomalyDetector:

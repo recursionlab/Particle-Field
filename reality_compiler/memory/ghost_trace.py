@@ -118,3 +118,9 @@ class GhostTraceManager:
 
     def __len__(self) -> int:
         return len(self.ghost_traces)
+
+
+# Register all operators with _meta attribute
+from reality_compiler.operator_meta import register_operator
+
+register_operator(GhostTraceManager._meta)

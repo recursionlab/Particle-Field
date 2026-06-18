@@ -150,6 +150,36 @@ class DeRhamFormDetector:
         cls, current_field: np.ndarray, context_sections: list[np.ndarray]
     ) -> dict[str, Any]:
         """
+        Detects H1 obstructions (gluing failures) in the 32D manifold.
+        Calculates the failure of the cocycle condition across local sections.
+        """
+        if not context_sections:
+            return {"status": "PASS", "h1_gap": 0.0}
+
+        # H1 check: Local field gradients must integrate to a global section (H1=0)
+        # We check the maximum discrepancy between current intent and historical context
+        discrepancies = []
+        for section in context_sections:
+            if section.shape == current_field.shape and section.shape[0] <= 32:
+                discrepancies.append(np.linalg.norm(current_field - section))
+
+        if not discrepancies:
+            return {"status": "PASS", "h1_gap": 0.0}
+
+        h1_gap = float(np.max(discrepancies))
+        # Obstruction threshold calibrated to the 32D Trigintaduonion lattice
+        status = "OBSTRUCTED" if h1_gap > 0.42 else "PASS"
+        return {
+            "status": status,
+            "h1_gap": h1_gap,
+            "message": "H1 Cohomology check complete." if status == "PASS" else "H1 obstruction detected.",
+        }
+
+    @classmethod
+    def detect_semantic_holes(
+        cls, current_field: np.ndarray, context_sections: list[np.ndarray]
+    ) -> dict[str, Any]:
+        """
         Calculates the exterior derivative (d) of the 0-form (field) to identify
         non-vanishing closed 1-forms that signal topological voids.
         """

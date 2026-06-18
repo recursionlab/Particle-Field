@@ -46,10 +46,9 @@ async def test_compilation_with_ghost_reseed():
 
     # 1. Trigger a failure to generate a ghost trace via patching
     with patch(
-        "reality_compiler.pipeline.run_pipeline", side_effect=RuntimeError("Topological Tearing")
-    ):
-        with pytest.raises(Exception):
-            await compiler.compile_reality("Problematic input")
+        "reality_compiler.compiler.run_pipeline", side_effect=RuntimeError("Topological Tearing")
+    ), pytest.raises(Exception):
+        await compiler.compile_reality("Problematic input")
 
     assert len(compiler.ghost_traces) >= 1
     ghost_id = compiler.ghost_traces[-1]["trace_id"]

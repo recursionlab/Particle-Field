@@ -3,6 +3,7 @@ Sovereign CLI: Unified entry point for RealityCompiler management.
 """
 
 import asyncio
+import shutil
 from pathlib import Path
 
 import click
@@ -44,7 +45,7 @@ def ingest(path: str, recursive: bool) -> None:
 
     root = Path(path)
     pattern = "**/*" if recursive else "*"
-    exts = {".md", ".txt", ".html", ".csv", ".json"}
+    exts = {".md", ".txt", ".html", ".csv", ".json", ".jsonl"}
     files = [p for p in root.glob(pattern) if p.is_file() and p.suffix.lower() in exts]
 
     click.echo(f"Euclidean Grounding: Found {len(files)} files. Starting incremental load...")
@@ -64,6 +65,25 @@ def ingest(path: str, recursive: bool) -> None:
                 click.echo(f"[{i + 1}/{len(files)}] Skipped {file_path.name} | Reason: {str(e)}")
 
     asyncio.run(run_ingestion())
+
+
+@sovereign.command()
+@click.argument("path", type=click.Path(exists=True))
+def archive(path: str) -> None:
+    """Archive a file or directory into the archive/ folder to prevent 'structural violence'."""
+    src = Path(path)
+    archive_dir = Path("archive")
+    archive_dir.mkdir(exist_ok=True)
+
+    dest = archive_dir / src.name
+    if dest.exists():
+        from datetime import datetime
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        dest = archive_dir / f"{src.stem}_{timestamp}{src.suffix}"
+
+    # Move the file to archive - this is considered 'Safe Passage' for refactored components
+    shutil.move(str(src), str(dest))
+    click.echo(f"Archived {src} to {dest}")
 
 
 @sovereign.command()

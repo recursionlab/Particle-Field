@@ -1,6 +1,6 @@
 import numpy as np
-import pytest
 from halira_kernel.cocycle_generators import CohomologyGeneratorExtractor
+
 
 def test_build_rips():
     pc = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
@@ -14,14 +14,14 @@ def test_extract_cocycles():
     extractor = CohomologyGeneratorExtractor(pc, max_edge_length=1.1) # Connects edges of square
     cocycles = extractor.extract_cocycles()
     # Expect 1 H1 cocycle for the square loop
-    assert len(cocycles) >= 1 
+    assert len(cocycles) >= 1
     assert len(cocycles[0][2]) > 0 # Cocycle map should not be empty
 
 def test_cocycle_to_minimal_cycle():
     pc = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]) # Square
     extractor = CohomologyGeneratorExtractor(pc, max_edge_length=1.1)
     cocycles = extractor.extract_cocycles()
-    
+
     if cocycles:
         cocycle_map = cocycles[0][2]
         cycle_edges = extractor.cocycle_to_minimal_cycle(cocycle_map)

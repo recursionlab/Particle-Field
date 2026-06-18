@@ -2,7 +2,7 @@ from typing import Any
 
 import numpy as np
 
-from reality_compiler.operator_meta import OperatorMeta
+from reality_compiler.operator_meta import OperatorMeta, register_operator
 from reality_compiler.operators.kernel import AlgebraicKernel
 from reality_compiler.types import FieldArray
 
@@ -18,16 +18,16 @@ class SedenionStateMapper:
         display_name="Sedenion State Mapper",
         domain="FieldArray",
         codomain="FieldArray",
-        description="Maps semantic field to 16D/32D Cayley-Dickson space; detects zero-divisor contradictions via triality automorphism",
+        description="Maps semantic field to Cayley-Dickson algebra (16D/32D) for zero-divisor detection",
         category="algebraic",
         version="0.1.0",
         author="RealityCompiler Team",
-        dependencies=["AlgebraicKernel", "TrialityAutomorphism"],
-        aliases=["sedenion_mapper", "state_mapper"],
-        tags=["algebraic", "sedenion", "cayley_dickson", "triality", "zero_divisor"],
-        examples=["mapper = SedenionStateMapper(dimension=16)", "algebra_vec = mapper.map_to_algebra(field)"],
-        mathematical_definition=None,
-        stability_notes="Triality applies only for dim=16; lift to Trigintaduonion for dim=32"
+        dependencies=["AlgebraicKernel"],
+        aliases=["sedenion_mapper", "cayley_dickson_mapper"],
+        tags=["algebraic", "cayley_dickson", "sedenion", "zero_divisor"],
+        examples=["mapper = SedenionStateMapper(dimension=16)", "sedenion = mapper.map_to_algebra(field)"],
+        mathematical_definition=r"\mathcal{M}: \mathbb{R}^n \to \mathbb{S} \text{ (Sedenion algebra)}",
+        stability_notes="Zero-pads input to target dimension; tensor contraction detects non-associative patterns"
     )
 
     def __init__(
@@ -66,10 +66,11 @@ class SedenionStateMapper:
 
         return algebra_vec
 
-    def detect_zero_divisors(self, sedenion_vec: np.ndarray) -> float:
+    def detect_zero_divisors(self, sedenion_vec: np.ndarray, result: dict[str, Any] | None = None) -> float:
         """
         Heuristic check for zero-divisor potential (Annihilation Energy).
         Uses higher-order tensor contraction to detect non-associative patterns.
+        Updates result dict with Zero_Divisor_Residue if provided.
         """
         if np.linalg.norm(sedenion_vec) < 1e-9:
             return 0.0
@@ -80,13 +81,21 @@ class SedenionStateMapper:
             if self.dim == 32:
                 # Trigintaduonion zero-divisors form a complex singular manifold.
                 # We quantify proximity to this sector using the variance of the components.
-                return float(np.var(sedenion_vec) * np.linalg.norm(sedenion_vec))
+                energy = float(np.var(sedenion_vec) * np.linalg.norm(sedenion_vec))
+            else:
+                outer = np.outer(sedenion_vec, sedenion_vec)
+                scar_intensity = np.linalg.norm(outer - np.diag(np.diag(outer)))
+                energy = float(np.var(sedenion_vec) * scar_intensity)
+        else:
+            energy = float(np.var(sedenion_vec) / (np.abs(np.mean(sedenion_vec)) + 1e-6))
 
-            outer = np.outer(sedenion_vec, sedenion_vec)
-            scar_intensity = np.linalg.norm(outer - np.diag(np.diag(outer)))
-            return float(np.var(sedenion_vec) * scar_intensity)
+        if result is not None:
+            # Accumulate annihilation energy into the Zero_Divisor_Residue
+            # This ensures algebraic contradictions contribute to the topological audit
+            current_residue = result.get("Zero_Divisor_Residue", 0.0)
+            result["Zero_Divisor_Residue"] = current_residue + energy
 
-        return float(np.var(sedenion_vec) / (np.abs(np.mean(sedenion_vec)) + 1e-6))
+        return energy
 
 
 class CliffordLayer:
@@ -101,16 +110,16 @@ class CliffordLayer:
         display_name="Clifford Layer",
         domain="NDArray[float64]",
         codomain="tuple[NDArray[float64], NDArray[float64]]",
-        description="Geometric scaling layer based on Clifford Algebra; maps multivectors through rotor transformations and routes non-associative remainders to Torsion Spine",
+        description="Geometric scaling layer using Clifford algebra with torsion routing",
         category="algebraic",
         version="0.1.0",
         author="RealityCompiler Team",
         dependencies=[],
-        aliases=["clifford", "clifford_layer", "geometric_algebra"],
+        aliases=["clifford", "geometric_algebra_layer"],
         tags=["algebraic", "clifford", "geometric_algebra", "rotor", "torsion"],
-        examples=["layer = CliffordLayer(dim=32, logic_tax_threshold=137.0)", "transformed, remainder = layer.apply(multivector)"],
-        mathematical_definition=None,
-        stability_notes="Logic tax threshold 137.0 triggers torsion spine routing; returns identity on breach"
+        examples=["layer = CliffordLayer(dim=16)", "scaled, residue = layer.apply(multivector)"],
+        mathematical_definition=r"x' = R x R^{-1} \text{ with } R \in \text{Cl}(p,q)",
+        stability_notes="Routes non-associative remainders to torsion spine when Logic Tax exceeded"
     )
 
     def __init__(self, dim: int, logic_tax_threshold: float = 137.0):
@@ -160,3 +169,9 @@ class CliffordLayer:
     def get_torsion_signature(self) -> np.ndarray:
         """Returns the accumulated residue for structural analysis."""
         return np.array(self.torsion_spine) if self.torsion_spine else np.array([0.0])
+
+
+# Register all operators with _meta attribute
+
+register_operator(SedenionStateMapper._meta)
+register_operator(CliffordLayer._meta)

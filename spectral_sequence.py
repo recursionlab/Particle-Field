@@ -1,7 +1,7 @@
 from halira_kernel.torsion_transport import homology_torsion
 
 try:
-    from sage.all import Matrix, ZZ, SimplicialComplex
+    from sage.all import ZZ, Matrix, SimplicialComplex
     HAS_SAGE = True
 except ImportError:
     HAS_SAGE = False
@@ -26,7 +26,7 @@ class FilteredSpectralSequence:
         """Helper to get boundary matrix and chain group basis for a complex K in dimension n."""
         if n < 0 or n > K.dimension():
             return Matrix(ZZ, 0, 0), []
-        
+
         cc = K.chain_complex()
         if n >= cc.max_dimension(): # Check if dimension exists in chain complex
             return Matrix(ZZ, 0, 0), []
@@ -47,7 +47,7 @@ class FilteredSpectralSequence:
 
             for q in range(0, Kp.dimension() + 1): # q is the internal degree
                 n = p + q # Total degree
-                
+
                 # Get chain groups C_n(K_p) and C_n(K_{p-1})
                 Cn_Kp_matrix, Cn_Kp_basis = self._get_chain_complex_info(Kp, n)
                 Cn_Kp_1_matrix, Cn_Kp_1_basis = self._get_chain_complex_info(Kp_1, n)
@@ -55,7 +55,7 @@ class FilteredSpectralSequence:
                 # E0^{p,q} is the chain group C_n(K_p) / C_n(K_{p-1})
                 # Its dimension is dim(C_n(K_p)) - dim(C_n(K_{p-1}))
                 dim = Cn_Kp_matrix.ncols() - Cn_Kp_1_matrix.ncols()
-                
+
                 # The differential on E0 is induced by the boundary operator of Kp
                 # For now, we just store dimension and assume trivial torsion
                 E0[(p, q)] = (dim, []) # (rank, torsion)
@@ -74,23 +74,23 @@ class FilteredSpectralSequence:
 
             for q in range(0, Kp.dimension() + 1):
                 n = p + q # Total degree
-                
+
                 # Get boundary matrices for Kp
                 Bn = self._get_chain_complex_info(Kp, n)[0] # ∂_n
                 Bn_plus_1 = self._get_chain_complex_info(Kp, n + 1)[0] # ∂_{n+1}
 
                 # Compute relative homology rank and torsion
                 rank, torsion = homology_torsion(Bn, Bn_plus_1)
-                
+
                 E1[(p, q)] = (rank, torsion)
-                
+
                 # Store cycle/boundary representatives (simplified)
                 self.cycles[1] = self.cycles.get(1, {})
                 self.boundaries[1] = self.boundaries.get(1, {})
-                
+
                 # These should be bases of ker(induced_d_n) and im(induced_d_n+1)
                 # For now, placeholders
-                self.cycles[1][(p, q)] = [] 
+                self.cycles[1][(p, q)] = []
                 self.boundaries[1][(p, q)] = []
         self.pages[1] = E1
         return E1
@@ -104,10 +104,10 @@ class FilteredSpectralSequence:
         target_p = p - r
         target_q = q + r - 1
         target_rank = self.pages[r].get((target_p, target_q), (0,[]))[0]
-        
+
         if source_rank == 0 or target_rank == 0:
             return Matrix(ZZ, 0, 0)
-        
+
         return Matrix(ZZ, target_rank, source_rank) # Dummy zero matrix
 
     def advance_page(self, r: int):
@@ -119,7 +119,7 @@ class FilteredSpectralSequence:
 
         Er = self.pages[r]
         E_next = {}
-        
+
         # Store differentials for this page
         self.differentials[r] = {}
 
@@ -130,13 +130,13 @@ class FilteredSpectralSequence:
 
             # Compute ker(d_r^{p,q})
             ker_dr_pq_rank = dr_pq_matrix.ncols() - dr_pq_matrix.rank() if dr_pq_matrix.ncols() > 0 else 0
-            
+
             # Compute im(d_r^{p+r, q-r+1})
             source_p_im = p + r
             source_q_im = q - r + 1
             dr_source_matrix = self.compute_dr(r, source_p_im, source_q_im)
             im_dr_source_rank = dr_source_matrix.rank() if dr_source_matrix.nrows() > 0 else 0
-            
+
             # E_{r+1}^{p,q} = ker(d_r^{p,q}) / im(d_r^{p+r, q-r+1})
             # This is a simplification. Full computation involves quotienting modules.
             rank = ker_dr_pq_rank - im_dr_source_rank
@@ -144,9 +144,9 @@ class FilteredSpectralSequence:
 
             # Torsion from previous page (simplified)
             _, torsion = Er[(p, q)]
-            
+
             E_next[(p, q)] = (rank, torsion)
-        
+
         self.pages[r+1] = E_next
         return E_next
 
@@ -157,7 +157,7 @@ class FilteredSpectralSequence:
         for r in range(1, max_r):
             if r not in self.pages:
                 self.advance_page(r-1) # Compute previous page if not already
-            
+
             if r+1 not in self.pages:
                 self.advance_page(r) # Compute current page if not already
 

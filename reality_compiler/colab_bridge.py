@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from reality_compiler.operators.topological import MorseTheoryPeakTracer
 
 
 # Robustly find project root for local or remote Colab execution
@@ -54,17 +55,12 @@ async def test_residue_farm_pipeline(dataset_path: str) -> None:
                 # Run through the pipeline.
                 result = await compiler.compile_reality(input_signal)
 
-                # Analyze result for 'Brittleness' via Morse Peak-Tracing
-                from reality_compiler.operators.topological import MorseTheoryPeakTracer
-
-                field_1d = result.field_1d if hasattr(result, "field_1d") else []
-                if isinstance(field_1d, list):
-                    field_1d = np.array(field_1d, dtype=np.float64)
-                brittleness = MorseTheoryPeakTracer.trace_peaks(field_1d)
+                # Extract Morse Tracing (Brittleness) from the stable contract
+                brittleness = result.morse_metrics
 
                 logger.info("✅ Status: %s", result.status)
                 logger.info("📈 L_D Score: %s", result.lagrangian_l_d)
-                logger.info("📉 Brittleness: %s", brittleness.get("status"))
+                logger.info("📉 Brittleness: %s", brittleness.get("status", "STABILIZED"))
 
                 if result.glitchon_report:
                     logger.info("🌀 Fold Triggered: %s", result.glitchon_report.get("status"))
@@ -76,5 +72,5 @@ async def test_residue_farm_pipeline(dataset_path: str) -> None:
 
 if __name__ == "__main__":
     # Target the specific jsonl provided
-    DATASET = r"D:\CODEX\Particle Field\residue_farm\Dataset_Koriel.jsonl"
+    DATASET = r"D:\CODEX\Particle Field\archive\Dataset_Koriel.jsonl"
     asyncio.run(test_residue_farm_pipeline(DATASET))

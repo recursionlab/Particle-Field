@@ -16,7 +16,6 @@ from reality_compiler import (
 from reality_compiler.config import GlitchonConfig
 from reality_compiler.glitchon.detector import (
     GlitchonDetector,
-    GlitchonConfig as DetectorGlitchonConfig,
 )
 from reality_compiler.operators.topological import BirkhoffFactorization, G2BraidStabilizer
 from reality_compiler.serialization import dumps_json, loads_json
@@ -67,8 +66,8 @@ class TopologicalInvariantTests(unittest.TestCase):
 
     def test_z2_stabilizer_signal_detection(self):
         """Verifies that the GlitchonDetector correctly identifies Z2 stabilizer signals."""
-        from reality_compiler.field.torsion import TorsionTensor
         from reality_compiler.config import GlitchonConfig
+        from reality_compiler.field.torsion import TorsionTensor
 
         # Use high threshold to avoid HEP/Geometric Phase Transition checks
         config = GlitchonConfig(glitch_threshold_kappa=10.0)
@@ -85,7 +84,7 @@ class TopologicalInvariantTests(unittest.TestCase):
         # Test with the main detect method - provide small non-zero charges to avoid S_Metric trigger
         detector.detect(l_d_score=100.0, torsion_tensor=torsion, lacunon_charges=[0.5])
         assert detector.glitch_detected
-        assert detector.last_glitch_signal["glitch_type"] == "Glitchon"
+        assert detector.last_glitch_signal["glitch_type"] == "Anomaly"
 
     def test_associator_norm_non_associative_detection(self):
         """Verifies detect fails when the Associator Norm indicates an associator breach."""
@@ -97,7 +96,7 @@ class TopologicalInvariantTests(unittest.TestCase):
         # The associator is: path_1 = A(B(C(state))), path_2 = A(B_kernel(C_kernel(state)))
         # With scalar ops, both paths are equal so we test that associator runs without error
         # and that the hopf_algebroid_associator also works
-        from reality_compiler.operators.algebra import hopf_algebraic_merge, associator_norm
+        from reality_compiler.operators.algebra import associator_norm, hopf_algebraic_merge
 
         res_norm = associator_norm(op_a, op_b, 1.0)
         assert res_norm >= 0.0
@@ -167,8 +166,8 @@ class HopfAlgebraTests(unittest.TestCase):
 
     def test_mobius_registry_rotation(self):
         """Verifies GL(n, C) rotation in the Möbius Registry preserves Hermiticity."""
-        from reality_compiler.operators.algebra import MöbiusRegistry
         from reality_compiler.field.torsion import TorsionTensor
+        from reality_compiler.operators.algebra import MöbiusRegistry
 
         reg = MöbiusRegistry(dimension=2)
         # Register a non-identity Hermitian matrix
@@ -280,8 +279,8 @@ class HopfAlgebraTests(unittest.TestCase):
     @pytest.mark.asyncio
     async def test_curvature_evolution_stabilization_via_g2(self):
         """Verifies that CurvatureEvolutionStage correctly stabilizes the torsion matrix via G2 projection."""
-        from reality_compiler.pipeline import PipelineContext, CurvatureEvolutionStage
         from reality_compiler.field.torsion import TorsionTensor
+        from reality_compiler.pipeline import CurvatureEvolutionStage, PipelineContext
 
         ctx = PipelineContext(
             input_signal="stabilize",

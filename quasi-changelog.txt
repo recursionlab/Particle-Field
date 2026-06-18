@@ -544,7 +544,7 @@ Interoceptive Prion Defense: Use the "Prion Signal" detector to identify and neu
 Active Inference Surprisal Buffering: Maintain a "Surprisal Buffer" that allows the system to slowly digest high-tension inputs without crashing.
 Ontological Deployment & Deployment
 Zero-Knowledge Semantic Integrity: Use ZK-proofs to verify that a compilation result was derived from a specific trace without revealing the raw MemoryLattice.
-Merkle-DAG State Sharding: Scale the compiler by sharding the 64D manifold into sub-graphs linked by Merkle roots for cryptographically verifiable identity.
+Merkle-DAG State Sharding: Scale the compiler by sharding the 32D manifold into sub-graphs linked by Merkle roots for cryptographically verifiable identity.
 Stigmergic Pheromone Decay: Instead of linear decay, use "pheromone-style" weights where anchors that aren't revisited "evaporate" from the state.
 Byzantine Fault Tolerant Consensus: In multi-agent sessions, use BFT logic to ensure the MöbiusRegistry converges on a single stable rotation.
 Homomorphic Manifold Encryption: Encrypt the "Torsion Spine" so that the AI can work on the tension of a concept without "knowing" the sensitive content.
@@ -1342,7 +1342,7 @@ Update the settings.yaml configuration to include specific v_arc_limit threshold
 
 Generate a formal mathematical proof for the 'Lex Identity Reconstruction Theorem' mentioned in the context, focusing on how the τ-obstruction is derived.
 
-Create a Python simulation that demonstrates 'Stigmergic Trace' (Depth 2) by deforming a 64D manifold based on a sequence of high-torsion inputs.
+Create a Python simulation that demonstrates 'Stigmergic Trace' (Depth 2) by deforming a 32D manifold based on a sequence of high-torsion inputs.
 
 Create a diagram illustrating the interconnections and dependencies between the 'StillWhirl32D', 'K-Theory Shield', 'AsyncStillWhirlDaemon', and 'TunnelingGovernor32D' components, explaining their combined role in system stability.
 

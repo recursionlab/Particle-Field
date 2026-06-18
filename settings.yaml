@@ -1,5 +1,5 @@
 # QRFT/MRCOS System Configuration
-# v_arc_limit thresholds for different manifold dimensions
+# v_arc_limit thresholds for 16D and 32D manifolds
 # These thresholds govern the torsion tolerance before triggering
 # grounding, tunneling, or collapse protocols.
 
@@ -7,7 +7,7 @@ system:
   name: "QRFT-MRCOS"
   version: "0.3.0"
   execution_mode: "cpu_only"
-  max_manifold_dim: 64
+  max_manifold_dim: 32
 
 # v_arc_limit thresholds by dimension
 # The v_arc_limit represents the maximum allowable torsion (τ) before
@@ -34,41 +34,13 @@ v_arc_limits:
     collapse_threshold: 4.0
     description: "Standard cognitive manifold. Primary domain for StillWhirl32D daemon."
 
-  # 48D - Extended manifold for complex synthesis
-  # Used when 32D is insufficient for multi-domain integration
-  dim_48:
-    v_arc_limit: 0.8500
-    grounding_threshold: 0.80
-    tunneling_threshold: 2.2
-    collapse_threshold: 3.8
-    description: "Extended manifold for complex synthesis. Stricter torsion control."
-
-  # 64D - Deep Fold / Tunneling manifold (maximum CPU-only dimension)
-  # Used for paradox absorption and Deep Fold protocols
-  # Beyond 64D, associator complexity exceeds CPU tractability
-  dim_64:
-    v_arc_limit: 0.7800
-    grounding_threshold: 0.70
-    tunneling_threshold: 1.8
-    collapse_threshold: 3.0
-    description: "Deep Fold manifold for paradox absorption. Maximum CPU-only dimension."
-
-  # 128D - Theoretical limit (requires GPU/accelerator)
-  # Not used in CPU-only mode; included for completeness
-  dim_128:
-    v_arc_limit: 0.6500
-    grounding_threshold: 0.60
-    tunneling_threshold: 1.5
-    collapse_threshold: 2.5
-    description: "Theoretical limit. Requires GPU acceleration. Not active in CPU-only mode."
-
 # Recursive Expansion Stack configuration
 # The stack depth corresponds to the number of recursive layers
-# before the system must either collapse or tunnel to higher dimension.
+# before the system must either collapse or tunnel to higher dimension (capped at 32D).
 
 recursive_expansion_stack:
   max_depth_cpu: 5
-  max_depth_gpu: 8
+  max_depth_gpu: 5
   associator_complexity_base: 2.0  # Exponential base for complexity growth
   depth_torsion_multiplier: 1.15   # Torsion increases per depth level
 

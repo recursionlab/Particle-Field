@@ -1,9 +1,14 @@
 import numpy as np
 import pytest
 from halira_kernel.torsion_transport import (
-    antisym_matrix, transport_matrix, loop_torsion, smith_normal_form_torsion, homology_torsion
+    antisym_matrix,
+    homology_torsion,
+    loop_torsion,
+    smith_normal_form_torsion,
+    transport_matrix,
 )
 from halira_kernel.utils.env import HAS_SAGE
+
 
 def test_antisym_matrix():
     d1 = np.array([1.0, 0.0])
@@ -25,7 +30,7 @@ def test_loop_torsion_no_torsion():
 
 @pytest.mark.skipif(not HAS_SAGE, reason="SageMath substrate not detected")
 def test_smith_normal_form_torsion():
-    from sage.all import Matrix, ZZ
+    from sage.all import ZZ, Matrix
     # Example matrix with torsion (Z/2Z)
     M = Matrix(ZZ, [[2, 0], [0, 0]])
     rank, torsion = smith_normal_form_torsion(M)
@@ -39,7 +44,7 @@ def test_smith_normal_form_torsion():
 
 @pytest.mark.skipif(not HAS_SAGE, reason="SageMath substrate not detected")
 def test_homology_torsion_simple():
-    from sage.all import Matrix, ZZ
+    from sage.all import ZZ, Matrix
     # H0 of a point: Z
     b0 = Matrix(ZZ, 0, 1) # d_0: C_0 -> C_-1 (empty)
     b1 = Matrix(ZZ, 1, 0) # d_1: C_1 -> C_0 (empty)
